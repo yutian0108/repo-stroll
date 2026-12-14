@@ -1,0 +1,126 @@
+'use strict'
+// Only the visible label changes. Keep the GitHub topic slug for searches.
+const topicNames={
+ 'coding-font':'编程字体','font':'字体','fonts':'字体','ligature':'连字','ligatures':'连字','monospace':'等宽','monospace-font':'等宽字体','opentype':'OpenType 字体格式','typography':'字体排印','variable-font':'可变字体','nerd-fonts':'Nerd Fonts 图标',
+ 'prototyping':'原型设计','ui':'用户界面','ux-design':'用户体验设计','ux-experience':'用户体验','whiteboard':'白板','infinite':'无限画布','developer-experience':'开发体验','audio-processing':'音频处理','photo-management':'照片管理','openstreetmap':'开放街图','visualization':'可视化','image-processing':'图像处理','diagrams':'图表','diagram':'图表','design-tools':'设计工具','time-tracking':'时间记录','music-notation':'记谱','photo-editor':'照片编辑','geospatial':'地理空间','creative-code':'创意编程','ui-design':'界面设计','graphic-design':'平面设计',
+ 'art':'艺术','digital-art':'数字艺术','generative-art':'生成艺术','creative-coding':'创意编程','pixel-art':'像素艺术','drawing':'绘画','draw':'绘图','graphics-editor':'图形编辑器','image-processing':'图像处理','image-manipulation':'图像编辑','photography':'摄影','photo-editor':'照片编辑器','photo-editing':'照片编辑','image':'图像','video':'视频','video-editor':'视频编辑器','audio':'音频','music':'音乐','music-notation':'乐谱记谱','sheet-music':'乐谱','music-composition':'音乐创作','animation':'动画','graphic-design':'平面设计','design-tools':'设计工具','design-systems':'设计系统','ui-design':'界面设计','icons':'图标','icon-pack':'图标包','vector-graphics':'矢量图形','illustration':'插画',
+ 'game':'游戏','games':'游戏','gamedev':'游戏开发','game-development':'游戏开发','open-source-game':'开源游戏','browser-game':'网页游戏','multiplayer':'多人游戏','sprites':'精灵图','game-engine':'游戏引擎',
+ 'learning':'学习','language-learning':'语言学习','education':'教育','book':'书籍','ebook':'电子书','ebook-reader':'电子书阅读器','productivity':'效率工具','time-tracking':'时间记录','time-tracker':'时间记录工具','note-taking':'笔记','map':'地图','maps':'地图','mapping':'制图','gis':'地理信息系统','geospatial':'地理空间','astronomy':'天文','visualization':'可视化','data-visualization':'数据可视化','data-science':'数据科学',
+ 'open-source':'开源','cross-platform':'跨平台','self-hosted':'可自行部署','developer-tools':'开发工具','developer-experience':'开发体验','cli':'命令行工具','command-line':'命令行','frontend':'前端','backend':'后端','dashboard':'仪表盘','awesome-list':'精选资源','documentation':'文档','tutorial':'教程','artificial-intelligence':'人工智能','machine-learning':'机器学习','deep-learning':'深度学习','computer-vision':'计算机视觉','large-language-models':'大语言模型','llm':'大语言模型','text-to-image':'文生图','image-generation':'图像生成','agent-skills':'智能体技能'
+}
+function topicLabel(topic){
+ const slug=topic.toLowerCase()
+ if(Object.hasOwn(topicNames,slug))return topicNames[slug]
+ const term=slug.replaceAll('-',' ')
+ if(Object.hasOwn(tech,term)){
+  const short=tech[term].split(/[，；。]/,1)[0]
+  if(short.length<=9)return short
+ }
+ return topic
+}
+// Extra glosses take precedence over a general dictionary when reading project pages.
+Object.assign(tech,{
+ 'monospace':'等宽的。等宽字体中的拉丁字符通常占用相同宽度。','monospace font':'等宽字体','ligature':'连字，将相邻字符组合成一个字形。','ligatures':'连字，例如把 -> 显示成一个箭头形的字形。','glyph':'字形','glyphs':'字形','fine-grained':'细粒度的，可以精细控制的','font weight':'字重，字体笔画的粗细','terminal':'终端，在这里指使用命令行的窗口。',
+ 'key strength':'主要优势；核心长处','lies in':'在于。后面通常接名词或动名词，说明优势或原因所在。','lie in':'在于','take advantage of':'利用；充分发挥','ownership':'所有权；自主掌控权','infrastructure':'基础设施；支撑工作所需的工具和系统','in complete control of':'完全掌控……','in control of':'掌控……','open standards':'开放标准','real-time collaboration':'实时协作','top-tier':'一流的；顶级的','feel at home':'感到自在；对某套工具觉得熟悉、用得顺手。','expressed as':'表示为；以……形式呈现','scale':'规模；缩放。作动词时也可指扩大规模。','ship':'发布、交付产品或功能','shipping':'发布、交付产品或功能','wireframes':'原型线框图，用来描述界面结构与布局。','user experience':'用户体验','set of':'一组；一套','a set of':'一套；一组','feature-packed':'功能丰富的','feature-complete':'功能完备的','focus on':'专注于，后面可以接名词或动名词。','reinvent the wheel':'重复造轮子，比喻从头重做本来就有成熟方案的事。','no strings attached':'不附带任何条件','spaced repetition':'间隔重复，逐渐拉长复习间隔的记忆方法。','designed for':'为……设计；面向……','designed to':'旨在……；设计用途是……','in order to':'为了……','as well as':'以及；也','in addition to':'除……之外还','for example':'例如','built with':'用……构建；基于……开发','compatible with':'与……兼容','works with':'能与……配合使用；支持……','allows you to':'让你可以……','on top of':'在……基础上','with a focus on':'侧重于……','with one click':'只需单击一次；一键','from scratch':'从零开始','end-to-end':'端到端的','end-to-end encrypted':'经过端到端加密的','get started':'开始使用；入门','a number of':'许多；若干','get creative':'发挥创意','contributor':'为项目提供代码、文档等的人','source':'来源；在 source code 中指源代码。','digital painting':'数字绘画','grid':'网格；栅格','stroke':'描边；笔画','path':'路径；矢量图中的线条轨迹','sprite':'精灵图；二维游戏中的图形对象','responsive':'响应式的；能随屏幕大小调整布局的','open':'开放的；打开','data visualization':'数据可视化','motion tracking':'运动跟踪','3d pipeline':'三维制作流程','rigging':'绑定，为模型设置便于控制动作的骨骼等结构。','icon library':'图标库','infinite canvas':'无限画布','local network':'局域网'
+})
+const chunks=Object.keys(tech).filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length)
+function phrasesIn(t){
+ const lower=normalized(t)
+ return chunks.filter(s=>{
+  const i=lower.indexOf(s)
+  return i>=0&&!/[a-z]/.test(lower[i-1]||'')&&!/[a-z]/.test(lower[i+s.length]||'')
+ }).filter((v,i,ls)=>!ls.slice(0,i).some(x=>x.includes(v)))
+}
+function linkedPhrase(s,term){
+ const chunk=phrasesIn(s).find(x=>x.split(' ').includes(normalized(term)))
+ if(!chunk)return ''
+ return '<button class="chunk" '+act('phrase',chunk)+'>'+ico('BookOpenText',14)+'搭配 · '+e(chunk)+ico('ChevronRight',14)+'</button>'
+}
+// Only reuse a reviewed sentence when the whole original matches.
+for(const [en,zh] of [
+ ["Penpot’s key strength lies in giving you full ownership of your design infrastructure.","Penpot 的主要优势在于，你可以完全掌控自己的设计基础设施。"],
+ ["Built on open source and designed for self-hosting, it puts teams in complete control of their design environment supporting strict compliance and governance requirements.","Penpot 以开源软件为基础，支持自行部署。团队可以完全掌控设计环境，满足严格的合规与治理要求。"],
+ ["Whether used in the browser or deployed on your own servers, Penpot works with open standards like SVG, CSS, HTML, and JSON.","不论是在浏览器里使用，还是部署到自己的服务器上，Penpot 都支持 SVG、CSS、HTML 和 JSON 等开放标准。"],
+ ["Real-time collaboration strengthens this foundation, helping teams scale and bring design closer to the product through top-tier capabilities.","实时协作进一步巩固了这一基础。完善的协作功能让团队在扩大规模时，也能让设计更贴近最终产品。"],
+ ["Additionally, developers feel at home using Penpot, because design is expressed as code, enabling a direct translation and shipping products faster.","此外，开发者用起 Penpot 也很顺手。设计以代码呈现，可以直接转化为实现，加快产品交付。"],
+ ["Sketch diagrams, wireframes or whatever you like at excalidraw.com, or embed the editor in your own app with the @excalidraw/excalidraw React component.","你可以在 excalidraw.com 随手画图表、线框图或任何想画的东西，也可以用 @excalidraw/excalidraw 这个 React 组件把编辑器嵌入自己的应用。"],
+ ["Krita is used by comic book artists, illustrators, concept artists, matte and texture painters and in the digital VFX industry.","漫画家、插画师、概念设计师、数字绘景师、纹理画师以及数字特效从业者都在用 Krita。"],
+ ["Godot Engine is a feature-packed, cross-platform game engine to create 2D and 3D games from a unified interface.","Godot 是一款功能丰富的跨平台游戏引擎，在同一个界面中就能制作二维和三维游戏。"],
+ ["It provides a comprehensive set of common tools, so that users can focus on making games without having to reinvent the wheel.","它提供了齐全的常用工具，让用户能专注于制作游戏，省去重复造轮子的工夫。"],
+ ["Games can be exported with one click to a number of platforms, including the major desktop platforms (Linux, macOS, Windows), mobile platforms (Android, iOS), as well as Web-based platforms and consoles.","游戏可以一键导出到多个平台，包括 Linux、macOS、Windows 等桌面系统，Android、iOS 等移动系统，以及网页和游戏主机。"],
+ ["Godot is completely free and open source under the very permissive MIT license.","Godot 完全免费，采用宽松的 MIT 许可证开源。"],
+ ["No strings attached, no royalties, nothing.","没有附加条件，也不收取版税。"],
+ ["The users' games are theirs, down to the last line of engine code.","游戏完全属于创作者，连引擎代码也包含在内。"],
+ ["This repo contains the source code for the computer version of Anki.","这个仓库存放着 Anki 电脑版的源代码。"],
+ ["Anki is a spaced repetition program.","Anki 是一款利用间隔重复帮助记忆的软件。"],
+ ["Blender is the free and open source 3D creation suite.","Blender 是一套免费、开源的三维创作软件。"],
+ ["It supports the entirety of the 3D pipeline—modeling, rigging, animation, simulation, rendering, compositing, motion tracking and video editing.","它覆盖三维制作的完整流程，包括建模、绑定、动画、模拟、渲染、合成、运动跟踪和视频剪辑。"],
+ ["LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.","LocalSend 是一款免费开源的应用，无需连接互联网，就能通过局域网与附近的设备安全分享文件和消息。"],
+ ["Fastfetch is a neofetch -like tool for fetching system information and displaying it in a visually appealing way.","Fastfetch 和 Neofetch 类似，可以读取系统信息并以美观的方式展示。"],
+ ["It is written mainly in C, with a focus on performance and customizability.","它主要用 C 语言编写，侧重性能和可定制性。"],
+ ["Lucide is an open-source icon library that provides 1600+ vector (svg) files for displaying icons and symbols in digital and non-digital projects.","Lucide 是一个开源图标库，提供超过 1600 个矢量文件，可用于数字产品和印刷等场景。"],
+ ["Each icon is designed on a 24x24 grid with a 2px stroke.","每个图标都在 24 × 24 的网格上设计，描边宽度为 2 像素。"],
+ ["tldraw provides a feature-complete infinite canvas engine designed to be the foundation for any canvas app.","tldraw 提供了一个功能完备的无限画布引擎，可以作为各类画布应用的基础。"],
+ ["Create custom shapes, tools, bindings and UI components for a custom experience.","你可以定制形状、工具、绑定关系和界面组件，打造独特的使用体验。"],
+ ["Aseprite is a program to create animated sprites.","Aseprite 是一款用来制作精灵动画的软件。"],
+ ["Apache ECharts is a free, powerful charting and visualization library offering easy ways to add intuitive, interactive, and highly customizable charts to your commercial products.","Apache ECharts 是一个免费、功能强大的图表与可视化库。用它可以轻松为商业产品添加直观、可交互且高度可定制的图表。"],
+ ["It is written in pure JavaScript and based on zrender, which is a whole new lightweight canvas library.","它完全用 JavaScript 编写，底层采用了全新的轻量级 Canvas 绘图库 zrender。"],
+ ["OBS Studio is software designed for capturing, compositing, encoding, recording, and streaming video content, efficiently.","OBS Studio 可以高效地采集、合成、编码、录制视频，并进行直播推流。"],
+ ["It's distributed under the GNU General Public License v2 (or any later version) - see the accompanying COPYING file for more details.","本软件按 GNU 通用公共许可证第 2 版或更高版本分发，详情见随附的 COPYING 文件。"],
+ ["MapLibre GL JS is an open-source library for publishing maps on your websites or webview based apps.","MapLibre GL JS 是一个开源地图库，可以在网站或基于 WebView 的应用中展示地图。"],
+ ["Fast displaying of maps is possible thanks to GPU-accelerated vector tile rendering.","借助 GPU 加速渲染矢量瓦片，地图可以快速显示。"],
+ ["It originated as an open-source fork of mapbox-gl-js, before their switch to a non-OSS license in December 2020.","它最初是 mapbox-gl-js 的开源分支。后来，mapbox-gl-js 在 2020 年 12 月改用了非开源许可证。"],
+ ["An open source multi-tool for exploring and publishing data","一款用于探索和发布数据的开源多功能工具"],
+ ["Datasette is a tool for exploring and publishing data.","Datasette 是一款探索和发布数据的工具。"],
+ ["It helps people take data of any shape or size and publish that as an interactive, explorable website and accompanying API.","不论数据的结构和规模如何，它都能帮你把数据发布成交互式网站，供人浏览和探索，同时提供相应的 API。"],
+ ["We're currently working on Audacity 4, which means an entirely new UI and also refactorings aplenty.","我们正在开发 Audacity 4，除了全新的用户界面，还会对大量代码进行重构。"],
+ ["As such, the master branch is currently not particularly friendly to new contributors.","因此，想首次参与贡献的人目前可能不太容易上手 master 分支的代码。"],
+ ["The aim of the project is to create an easy-to-use, lightweight, cross-browser, general-purpose 3D library.","这个项目的目标是打造一个轻量、易用、兼容多种浏览器的通用 3D 库。"],
+ ["The current builds only include WebGL and WebGPU renderers but SVG and CSS3D renderers are also available as addons.","当前构建版本只内置 WebGL 和 WebGPU 渲染器。SVG 和 CSS3D 渲染器可以通过扩展组件添加。"],
+ ["Generate diagrams from Markdown-like text.","用类似 Markdown 的文本生成图表。"],
+ ["You may choose one of the following methods:","可以任选以下一种方法。"],
+ ["The Excalidraw editor (npm package) supports:","Excalidraw 编辑器的 npm 包支持以下功能。"],
+ ["Mermaid v13 is a rewrite of Mermaid, and the code in this repository has a new layout.","Mermaid v13 是重写后的版本，仓库里的代码也重新组织过了。"],
+ ["Files that older forks, branches and pull requests touch have moved.","旧的派生仓库、分支和合并请求所涉及的文件已经移动了位置。"],
+ ["Pull requests still go to develop.","合并请求仍然提交到 develop 分支。"],
+ ["Precompiled packages for stable releases are available for Windows, macOS and Linux on the latest releases page.","在最新发布页上，可以下载适用于 Windows、macOS 和 Linux 的稳定版预编译软件包。"],
+ ["On most Linux distributions, FreeCAD is also directly installable from the software center application.","在大多数 Linux 发行版上，也可以从软件中心直接安装 FreeCAD。"]
+])reviewed.set(en,zh)
+// Keep the author's alignment detail alongside the English feature list.
+const mapleIntro='Maple Mono: Open source monospace font with round corner, ligatures and Nerd-Font icons for IDE and terminal, fine-grained customization options.'
+const mapleChinese='Maple Mono 是一款开源的圆角等宽字体，支持编程连字，可在开发环境和终端中显示 Nerd Font 图标。'
+reviewed.set(mapleIntro,mapleChinese+'字体细节可按需调整。')
+reviewed.set(mapleIntro+' 带连字和控制台图标的圆角等宽字体，中英文宽度完美2:1，细粒度的自定义选项',mapleChinese+'一个汉字正好占两个英文字母的宽度，字体细节也可按需调整。')
+reviewed.set('Maple Mono','Maple Mono')
+reviewed.set('[!WARNING] This branch hosts V8, which is still under development and has not been officially released.','注意。当前分支是 V8 开发版，尚未正式发布。')
+reviewed.set('For the stable version, use the v7 branch.','如需稳定版，请使用 v7 分支。')
+reviewed.set('🪄 Smart ligatures - Extensive smart ligatures, character variants, OpenType stylistic sets, and built-in status-label ligatures make code easier to read and more expressive.','🪄 智能连字。丰富的连字、字符变体、OpenType 样式集和内置状态标签连字，让代码更易读，也更有表现力。')
+reviewed.set('📏 Three widths - Default, narrow, and slim character widths.','📏 三种字宽可选，分别是默认、窄和超窄。')
+reviewed.set('🔨 Highly customizable - Configure OpenType features, tag ligatures, line height, character width, and weight mapping, or generate a custom font from source.','🔨 支持深度定制。可以配置 OpenType 特性、标签连字、行高、字宽和字重映射，也可以从源码生成自己的字体。')
+reviewed.set('☁️ Rounded glyphs - Rounded throughout, with redesigned @ $ % & Q -> and refined italic connections ( f i j k l x y ).','☁️ 圆角字形。整套字体采用圆角设计，重新设计了 @ $ % & Q -> 等字形，并优化了斜体字母 f i j k l x y 的衔接。')
+reviewed.set('🔣 Extended Unicode coverage - Box-drawing characters, Braille, mathematical operators (U+2200–U+22FF), chess and card symbols, terminal status and progress symbols, and Claude Code loading indicators.','🔣 支持更多 Unicode 字符，包括制表符号、盲文、数学运算符（U+2200–U+22FF）、国际象棋与扑克牌符号、终端状态与进度符号，以及 Claude Code 的加载指示符。')
+reviewed.set('Maple Mono is an open-source monospace font designed to make coding more comfortable and efficient.','Maple Mono 是一款开源等宽字体，旨在让写代码更舒适、更高效。')
+reviewed.set('I created it to improve my own productivity, and hope it helps more people enjoy writing code.','我最初设计它是为了提高自己的工作效率，也希望能让更多人享受写代码的乐趣。')
+reviewed.set('Highlights','主要亮点')
+reviewed.set('Ligatures & Variants','连字与字形变体')
+reviewed.set('✨ Variable weight - Adjust the weight continuously, with carefully refined italic glyphs for flexible typography.','✨ 可变字重。笔画粗细可以连续调整，斜体字形也经过精细打磨，排版更灵活。')
+reviewed.set('🎨 Nerd Font icons - Integrates Nerd Fonts natively for clear, readable interfaces across development tools and terminals.','🎨 内置 Nerd Font 图标，让开发工具和终端的界面更清晰易读。')
+reviewed.set('🀄 CJK with 2:1 alignment - Simplified Chinese, Traditional Chinese, Japanese, and Korean glyphs are exactly twice the Latin width, keeping multilingual text and Markdown tables aligned.','🀄 中日韩文字与拉丁字母按 2∶1 对齐。简体中文、繁体中文、日文和韩文的字形宽度正好是拉丁字母的两倍，让多语言文本和 Markdown 表格保持对齐。')
+function curatedTranslation(t){
+ if(reviewed.has(t))return reviewed.get(t)
+ const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
+ if(heading&&/^[A-Z]/.test(heading[1]))return '什么是 '+heading[1]+'？'
+}
+function readmeLiterals(text,inline,repo){
+ const name=repo.title||repo.id.split('/')[1]
+ const terms=(inline||[]).slice()
+ for(const v of [name,name.replaceAll('-',' ')]){
+  if(v.length<2||!/[a-zA-Z]/.test(v))continue
+  const i=text.toLowerCase().indexOf(v.toLowerCase())
+  if(i>=0&&(!i||!/\w/.test(text[i-1]))&&!/\w/.test(text[i+v.length]||'')){
+   const original=text.slice(i,i+v.length)
+   if(/[A-Z]/.test(original)||v.includes('-')||text===original)terms.push(original)
+  }
+ }
+ return [...new Set(terms)].slice(0,48)
+}

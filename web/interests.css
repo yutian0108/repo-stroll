@@ -1,0 +1,38 @@
+#project-feedback,.interest-buttons,.interest-buttons button,.feedback-back{display:flex;align-items:center}
+#project-feedback{flex-wrap:wrap;gap:6px 10px;margin:-11px 0 22px;font-size:12px;color:var(--dim);justify-content:space-between}
+#project-feedback .signals{line-height:1.7;overflow-wrap:anywhere}
+.signals:empty{display:none}
+.interest-buttons{gap:4px;margin-left:auto}
+.interest-buttons button{border-radius:7px;gap:5px;padding:6px 8px;font-size:12px;color:var(--copy);white-space:nowrap}
+.interest-buttons button:hover,.reveal-line:hover{background:var(--soft);color:var(--text)}
+.interest-buttons button[aria-pressed=true],.reveal-line[aria-expanded=true]{color:var(--violet);background:var(--tint)}
+.feedback-intro,.feedback-empty{font-size:13px;color:var(--dim);line-height:1.8}
+.feedback-empty{text-align:center;padding:28px 0}
+.feedback-list .setting>div{min-width:0;overflow-wrap:anywhere}
+.feedback-list .setting b{font-weight:550;font-size:14px}
+.feedback-list button{flex-shrink:0}
+.feedback-back{margin-top:18px;gap:5px}
+.reveal-line{display:none}
+.mode-en .reveal-line{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:4px 8px;color:var(--dim);font-size:12px;min-height:28px;white-space:nowrap}
+#preview.mode-en .pair.revealed .zh-line{display:block;border-left:2px solid var(--violet);padding-left:12px;margin:8px 0 0}
+@media(max-width:540px){
+ #project-feedback{margin-top:-8px;gap:6px}
+ .interest-buttons button{padding:6px}
+ .mode-en .original-row{gap:4px}
+ .mode-en .reveal-line{font-size:12px;padding:4px 6px}
+ .mode-en .reveal-line .i{display:none}
+}
+.related{flex:1 0 100%;min-width:0;border-radius:12px;background:var(--field);padding:11px 14px 8px;margin-top:5px;border:1px solid var(--line)}
+.related strong{font-size:12px;font-weight:550;color:var(--violet);display:block;margin-bottom:4px}
+.related button{display:flex;color:var(--dim);width:100%;align-items:center;gap:7px;padding:8px 0;text-align:left}
+.related button+button{border-top:1px solid var(--line)}
+.related button b{color:var(--copy);font-size:13px;flex:1;font-weight:550}
+.related .similar-copy{min-width:0;flex:1}
+.related button b,.related button small,.related .similar-tag{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.related button small{font-size:12px;margin-top:4px}
+.related .similar-tag{max-width:26%;color:var(--violet)}
+.related button:hover,.related button:hover b{color:var(--violet)}
+.review-here{font-size:12px;display:inline-flex;gap:4px;color:var(--violet);padding:6px;border-radius:7px;white-space:nowrap}
+.review-here:hover{background:var(--tint)}
+.read-settings{flex-wrap:wrap;row-gap:6px}
+@media(max-width:420px){.review-here{padding:5px 2px}.review-here .i{display:none}}

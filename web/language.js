@@ -1,0 +1,105 @@
+'use strict'
+// The local English model passes through strings containing Chinese. Send it
+// only English prose and keep the original text available to the reader.
+const hasHan=s=>/[\u3400-\u9fff]/.test(s)
+const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》\r\n]+/gu
+function proseIn(run,literals=[]){
+ let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ')
+ for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
+ const words=clean.match(/[A-Za-z]{2,}/g)||[]
+ if(words.length===0)return false
+ if(words.length===1)return /^(?:installation|install|usage|overview|features|download|support|license|examples|documentation|contributing|note|warning|run|use|see|read|build|preview|requirements|setup|important|update|quickstart)$/i.test(words[0])
+ if(/^(?:npm|pnpm|yarn|git|pip|cargo|docker)\s/i.test(clean.trim())&&words.length<=3)return false
+ return words.some(w=>/[a-z]/.test(w))&&!/^(?:Maple Mono|Nerd Fonts?|Visual Studio Code|IntelliJ IDEA|Android Studio|Mac OS|GitHub Actions|GitHub Pages|Source Code Pro)$/i.test(clean.trim())
+}
+function hasEnglishProse(text,literals=[]){
+ if(!text||!/[a-z]{2}/i.test(text))return false
+ if(!hasHan(text))return true
+ for(const m of text.matchAll(mixedRuns))if(proseIn(m[0],literals))return true
+ return false
+}
+function splitLongRun(text){
+ const chunks=[]
+ let rest=text
+ while(rest.length>960){
+  const prefix=rest.slice(0,960)
+  const end=Math.max(prefix.lastIndexOf('. '),prefix.lastIndexOf('! '),prefix.lastIndexOf('? '))
+  const split=end>360?end+1:prefix.lastIndexOf(' ')
+  const cut=split>0?split:960
+  chunks.push(rest.slice(0,cut))
+  rest=rest.slice(cut)
+ }
+ if(rest)chunks.push(rest)
+ return chunks
+}
+async function translateProse(job){
+ const {text,literals}=job
+ const mixed=hasHan(text)
+ const runs=mixed?text.matchAll(mixedRuns):[Object.assign([text],{index:0})]
+ let offset=0,out=''
+ for(const run of runs){
+  const raw=run[0]
+  if(mixed&&!proseIn(raw,literals))continue
+  const body=mixed?raw.trim().replace(/^[|•·\s]+|[|•·\s]+$/g,''):raw.trim()
+  if(!body)continue
+  const start=run.index+raw.indexOf(body)
+  const converted=[]
+  for(const chunk of splitLongRun(body)){
+   if(![...job.targets].some(el=>!el||el.isConnected))return text
+   const source=chunk.trim()
+   if(!source)continue
+   const keep=literals.filter(t=>source.includes(t))
+   let zh=curatedTranslation(source)
+   if(!zh){
+    const alert=source.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i)
+    const sentence=alert?source.slice(alert[0].length):source
+    const tag=alert?({NOTE:'说明',TIP:'提示',IMPORTANT:'重要',WARNING:'警告',CAUTION:'注意'})[alert[1].toUpperCase()]+'。':''
+    const data=sentence?await api('translate',{text:sentence,literals:keep},18000):{text:''}
+    zh=tag+data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
+   }
+   if(!zh||zh===source&&proseIn(source,keep)&&!curatedTranslation(source))return text
+   converted.push(zh)
+  }
+  const end=start+body.length
+  const result=converted.join(' ')
+  const short=result.replace(/[。！？.!?]+$/,'')
+  // Bilingual headings frequently contain the author's exact translation.
+  const duplicate=mixed&&short.length>=2&&hasHan(short)&&(
+   text.slice(end).replace(/^[\s|·•:：—-]+/,'').startsWith(short)||
+   text.slice(0,start).replace(/[\s|·•:：—-]+$/,'').endsWith(short))
+  out+=text.slice(offset,start)+(duplicate?'':result)
+  offset=end
+ }
+ const result=(out+text.slice(offset)).trim()
+ return (mixed?result.replace(/^[\s|·•:：—]+|[\s|·•:：—]+$/g,''):result)||text
+}
+// Only a matching repository and source string can reuse an offline introduction.
+const suppliedIntros=new Map()
+function indexIntroductions(fields){
+ suppliedIntros.clear()
+ for(const group of Object.values(fields||{}))for(const r of group.rows||[]){
+  if(r.id&&r.raw&&r.introZh)suppliedIntros.set(L(r.id),{raw:r.raw,zh:r.introZh})
+ }
+}
+function suppliedIntro(repo,raw){
+ const intro=repo.id&&suppliedIntros.get(L(repo.id))
+ return intro?.raw===raw?intro.zh:''
+}
+const descriptionText=r=>r.raw||r.desc||''
+function localizedDescription(r){
+ const raw=descriptionText(r)
+ if(!raw)return ''
+ // Preserve hand-written introductions while repairing untranslated snapshots.
+ if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&(r.tip||!hasEnglishProse(r.desc)))return r.desc
+ const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
+ if(reviewed)return reviewed
+ if(r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
+ return cachedSummary(r)||''
+}
+function needTranslation(r){
+ return !localizedDescription(r)&&hasEnglishProse(descriptionText(r))
+}
+function translateDescription(r,node,priority){
+ const raw=descriptionText(r)
+ return translate(raw,node,priority,readmeLiterals(raw,[],r))
+}

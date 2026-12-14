@@ -1,0 +1,5 @@
+beautifulsoup4==4.15.0
+mistune==3.2.1
+requests==2.34.2
+sentencepiece==0.2.3
+pyinstaller==6.22.3

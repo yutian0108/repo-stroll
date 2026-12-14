@@ -1,0 +1,83 @@
+/* Domain search and focused browsing */
+#suggest{width:max(100%,388px);overscroll-behavior:contain;max-height:min(74dvh,620px)}
+.suggest-label{font-size:12px;letter-spacing:.04em;padding:10px 12px 5px;color:var(--dim)}
+.area-icon{display:inline-grid;place-items:center;flex:none;width:35px;height:35px;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+#suggest .area-option{padding:9px 11px;gap:11px}
+#suggest .area-option>.i{color:var(--muted)}
+#suggest .primary-area{background:var(--soft)}
+#suggest button.active,#suggest .area-option:hover,#suggest .find:hover{background:var(--tint);color:var(--violet)}
+#suggest .area-option .title{color:var(--text);letter-spacing:0}
+#suggest .area-option .who{gap:2px}
+#suggest .area-option kbd{margin-left:auto}
+#suggest .find{position:sticky;bottom:0;margin-top:7px;box-shadow:0 7px 0 var(--top)}
+#suggest .find.active{outline:1px solid var(--violet);outline-offset:-1px}
+.area-chips,.zone-head{display:flex;align-items:center;gap:8px}
+.area-chips{flex-wrap:wrap}
+#suggest .area-chips{padding:4px 9px 7px}
+.area-chips .area-link,#suggest .area-link{--accent:var(--violet);font-size:13px;border:1px solid var(--line);border-radius:99px;gap:6px;color:var(--copy);background:var(--card);padding:7px 12px;width:auto}
+.area-link svg{color:var(--accent)}
+#suggest .area-link{padding:6px 10px}
+.area-chips .area-link:hover,#suggest .area-link:hover{border-color:var(--accent);background:var(--soft);color:var(--text)}
+.search-areas{margin-top:18px;color:var(--dim)}
+.zone-head{padding:28px 0 24px;border-bottom:1px solid var(--line);gap:15px}
+.zone-head .area-icon{height:54px;width:54px;border-radius:16px}
+.zone-head h1{font-size:25px;font-weight:680;line-height:1.4}
+.zone-head p{color:var(--dim);margin-top:4px;font-size:14px}
+.zone-head .small-btn{margin-left:auto}
+#headline:has(.zone-head)+#toolbar{margin-top:19px}
+[data-theme=light] :is(.area-icon,.area-link svg){color:color-mix(in srgb,var(--accent) 56%,#24143c)}
+@media(max-width:950px){
+ #toolbar:has(.area-chips){flex-wrap:wrap}
+ #toolbar:has(.area-chips) .controls{margin-left:auto}
+}
+/* Contextual shortcuts stay with the control they describe. */
+.keycap{height:19px;min-width:18px;padding:0 4px;font-size:11px;font-weight:500;line-height:1;background:color-mix(in srgb,var(--field) 66%,transparent);border-color:color-mix(in srgb,currentColor 28%,transparent)}
+.dice .keycap,#readme-focus .keycap{color:var(--violet)}
+.dice .keycap{margin-left:2px}
+.suggest-label,.search-keys{display:flex;align-items:center}
+.search-keys{margin-left:auto;gap:5px;font-size:11px;letter-spacing:0}
+.search-keys kbd:not(:first-child){margin-left:6px}
+#suggest .find kbd{white-space:nowrap;font-size:11px}
+#suggest:has(.active) .primary-area:not(.active) kbd{visibility:hidden}
+#suggest:has(.active) .primary-area:not(.active):not(:hover){background:transparent}
+.paneltop .panel-key{width:auto;gap:5px;padding-inline:6px}
+.paneltop .stream-state{min-width:0}
+.paneltop .stream-state i{flex:none}
+.paneltop .stream-state span{overflow:hidden;text-overflow:ellipsis}
+#panel:is(.reading,:has(#lookup)) [data-a=dismiss] .keycap{display:none}
+@media(min-width:536px){
+ #project-actions>.bm{width:auto;gap:7px;padding-inline:10px}
+}
+@media(max-width:1140px){.dice .keycap{display:none}}
+@media(max-width:535px){
+ .search-keys,.panel-key .keycap,#project-actions .keycap,#readme-focus .keycap{display:none}
+ .paneltop .panel-key{width:36px;padding:0}
+}
+@media(hover:none) and (pointer:coarse){
+ .keycap,.search-keys{display:none}
+}
+@media(max-width:780px){
+ #suggest{right:-67px;max-height:calc(100dvh - 87px)}
+ .zone-head{padding:21px 0 17px;gap:10px}
+ .zone-head .area-icon{width:44px;height:44px;border-radius:13px}
+ .zone-head h1{font-size:21px}
+ .zone-head p{font-size:12px}
+ .zone-head .small-btn{font-size:12px;padding:0 9px;gap:4px}
+ #toolbar:has(.area-chips){gap:12px}
+}
+@media(max-width:535px){
+ #suggest{width:calc(100vw - 30px);right:-64px}
+ #suggest .area-chips{gap:5px;padding-inline:5px}
+ #suggest .area-link,.area-chips .area-link{font-size:12px;padding:6px 8px;gap:4px}
+ #suggest .area-option{padding-inline:9px}
+ .searchbox:focus-within{width:min(47vw,205px)}
+ .top:has(.searchbox:focus-within) .brand{font-size:0;gap:0}
+ #toolbar:has(.area-chips) .controls{width:100%}
+ #toolbar:has(.area-chips) .stream-state{display:flex;margin-right:auto;max-width:40%;white-space:normal}
+ .zone-head .area-icon{display:none}
+}
+@media(max-width:390px){
+ #suggest .area-link svg{display:none}
+ #suggest .area-link{padding-inline:9px}
+ #suggest{right:-61px}
+}
