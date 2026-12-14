@@ -183,7 +183,7 @@ async function fillBuffer(){
    else if(navigator.onLine)cache.turn++
   }finally{
    flight.delete(g)
-   if(count&&browsing())continueBrowsing()
+   if(count&&browsing()){continueBrowsing();primeDiscovery()}
    refreshStatus()
   }
  }
@@ -321,6 +321,7 @@ function fieldChange(v){
 }
 function loadMix(){
  redraw()
+ primeDiscovery()
  planFill()
 }
 function continueBrowsing(){
@@ -424,7 +425,7 @@ function warmNext(gen){
   if(target)readProject(target,valid,true).then(info=>{
    if(!info?.blocks||!valid()||readingMode==='en')return
    const next=linesFrom(info.blocks).find(row=>row.english&&row.tag!=='h'&&!curatedTranslation(row.text))
-   if(next&&valid()&&!pendingText.length)translate(next.text,$('.panelbody'),0,next.literals)
+   if(next&&valid()&&!pendingText.length)translate(next.text,$('.panelbody'),0,readmeLiterals(next.text,next.literals,target))
   }).catch(()=>{})
  },280)
 }
@@ -438,6 +439,22 @@ document.addEventListener('pointerover',event=>{
   if(valid()&&r&&!previewJobs.size)readProject(r,valid,true).catch(()=>{})
  },230)
 })
+// Use an idle moment to get the first online random project ready. Choosing it
+// does not advance the trail. Later draws are prefetched from the detail panel.
+let primed=false,primeTimer
+function primeDiscovery(){
+ if(primed||!inMix()||panel.open||document.hidden)return
+ clearTimeout(primeTimer)
+ primeTimer=setTimeout(()=>{
+  if(primed||panel.open||!inMix()||document.hidden||previewJobs.size)return
+  const scope=walkScope()
+  if(!(scope?[scope]:diverse).some(g=>extraByField[g].rows.length))return
+  const r=nextDraw(scope)
+  if(!r?.online)return
+  primed=true
+  readProject(r,()=>!document.hidden&&inMix()&&walkScope()===scope&&!panel.open,true).catch(()=>{})
+ },450)
+}
 // One translation is enough to saturate the local model. Discard work for detached panels.
 const pendingText=[]
 let translating=false
@@ -645,12 +662,12 @@ async function translateRow(i,el){
  const row=studyBlocks[i],t=row.text
  let zh=row.zh||curatedTranslation(t)
  if(!zh&&t.length<24&&(/^([\w.-]+)$/.test(t)&&t.toLowerCase()===detail.id.split('/')[1].toLowerCase()))zh=t
- if(!zh)zh=await translate(t,el,2,row.literals)
+ if(!zh)zh=await translate(t,el,2,readmeLiterals(t,row.literals,detail))
  if(!el.isConnected)return
  row.zh=zh
  el.classList.remove('waiting')
- if(zh===t&&readingMode==='both'){el.hidden=true;return}
  el.textContent=zh
+ if(zh===t&&readingMode==='both')el.hidden=true
 }
 function drawText(){
  const holder=$('#preview'),hasEn=studyBlocks.some(r=>r.english)
@@ -971,7 +988,24 @@ for(const [en,zh] of [
  ["Precompiled packages for stable releases are available for Windows, macOS and Linux on the latest releases page.","在最新发布页上，可以下载适用于 Windows、macOS 和 Linux 的稳定版预编译软件包。"],
  ["On most Linux distributions, FreeCAD is also directly installable from the software center application.","在大多数 Linux 发行版上，也可以从软件中心直接安装 FreeCAD。"]
 ])reviewed.set(en,zh)
-function curatedTranslation(t){return reviewed.get(t)}
+function curatedTranslation(t){
+ if(reviewed.has(t))return reviewed.get(t)
+ const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
+ if(heading&&/^[A-Z]/.test(heading[1]))return '什么是 '+heading[1]+'？'
+}
+function readmeLiterals(text,inline,repo){
+ const name=repo.title||repo.id.split('/')[1]
+ const terms=(inline||[]).slice()
+ for(const v of [name,name.replaceAll('-',' ')]){
+  if(v.length<2||!/[a-zA-Z]/.test(v))continue
+  const i=text.toLowerCase().indexOf(v.toLowerCase())
+  if(i>=0&&(!i||!/\w/.test(text[i-1]))&&!/\w/.test(text[i+v.length]||'')){
+   const original=text.slice(i,i+v.length)
+   if(/[A-Z]/.test(original)||v.includes('-')||text===original)terms.push(original)
+  }
+ }
+ return [...new Set(terms)].slice(0,48)
+}
 ;
 'use strict'
 // Back and forward follow the same path. The set of drawings survives cache eviction.
@@ -1164,7 +1198,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(async ent=>{
  observer.unobserve(node)
  const r=shown.find(r=>r.id===node.dataset.summary)
  if(!r||!needTranslation(r))return
- const translated=await translate(r.raw,node,1)
+ const translated=await translate(r.raw,node,1,readmeLiterals(r.raw,[],r))
  if(!pref.english&&node.isConnected)node.textContent=translated
 }),{rootMargin:'180px'})
 function avatar(r){
@@ -1522,7 +1556,7 @@ async function showProject(r,retry=false){
  if(randomMode||followingList)refreshStatus()
  panel.scrollTop=0;$('.panelbody').scrollTop=0
  if(pref.keepHistory)persist('view',{row:{...r,translation:r.translation||transCache.get(r.raw)}})
- if(needTranslation(r))translate(r.raw,$('#project-text'),3).then(v=>{if(g===previewGen){detail.translation=v;about(true)}})
+ if(needTranslation(r))translate(r.raw,$('#project-text'),3,readmeLiterals(r.raw,[],r)).then(v=>{if(g===previewGen){detail.translation=v;about(true)}})
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
   if(current()&&r.raw)showReadme([],'loading')
