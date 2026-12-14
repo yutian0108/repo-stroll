@@ -635,6 +635,32 @@ nav{gap:clamp(18px,2vw,29px)}
  #toolbar:has(.area-chips){flex-wrap:wrap}
  #toolbar:has(.area-chips) .controls{margin-left:auto}
 }
+/* Contextual shortcuts stay with the control they describe. */
+.keycap{height:19px;min-width:18px;padding:0 4px;font-size:11px;font-weight:500;line-height:1;background:color-mix(in srgb,var(--field) 66%,transparent);border-color:color-mix(in srgb,currentColor 28%,transparent)}
+.dice .keycap,#readme-focus .keycap{color:var(--violet)}
+.dice .keycap{margin-left:2px}
+.suggest-label,.search-keys{display:flex;align-items:center}
+.search-keys{margin-left:auto;gap:5px;font-size:11px;letter-spacing:0}
+.search-keys kbd:not(:first-child){margin-left:6px}
+#suggest .find kbd{white-space:nowrap;font-size:11px}
+#suggest:has(.active) .primary-area:not(.active) kbd{visibility:hidden}
+#suggest:has(.active) .primary-area:not(.active):not(:hover){background:transparent}
+.paneltop .panel-key{width:auto;gap:5px;padding-inline:6px}
+.paneltop .stream-state{min-width:0}
+.paneltop .stream-state i{flex:none}
+.paneltop .stream-state span{overflow:hidden;text-overflow:ellipsis}
+#panel:is(.reading,:has(#lookup)) [data-a=dismiss] .keycap{display:none}
+@media(min-width:536px){
+ #project-actions>.bm{width:auto;gap:7px;padding-inline:10px}
+}
+@media(max-width:1140px){.dice .keycap{display:none}}
+@media(max-width:535px){
+ .search-keys,.panel-key .keycap,#project-actions .keycap,#readme-focus .keycap{display:none}
+ .paneltop .panel-key{width:36px;padding:0}
+}
+@media(hover:none) and (pointer:coarse){
+ .keycap,.search-keys{display:none}
+}
 @media(max-width:780px){
  #suggest{right:-67px;max-height:calc(100dvh - 87px)}
  .zone-head{padding:21px 0 17px;gap:10px}

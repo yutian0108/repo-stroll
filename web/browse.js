@@ -830,13 +830,16 @@ function cleanupReader(){
  studyBlocks=[]
  panel.classList.remove('reading')
 }
+function focusLabel(open){
+ return ico(open?'ArrowLeft':'BookOpenText',16)+(open?'返回详情':'专注阅读')+keycap('E')
+}
 function focusReading(){
  closeLookup()
  const body=$('.panelbody')
  const open=!panel.classList.contains('reading')
  if(open)focusScroll=body.scrollTop
  panel.classList.toggle('reading',open)
- $('#readme-focus').innerHTML=ico(open?'ArrowLeft':'BookOpenText',16)+(open?'返回详情':'专注阅读')
+ $('#readme-focus').innerHTML=focusLabel(open)
  $('.readme-bar strong').innerHTML=ico('BookOpen',18)+(open?e(detail.id):'README')
  body.scrollTop=open?0:focusScroll
 }
@@ -1537,6 +1540,12 @@ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const ico=(n,z=18)=>'<svg class="i" aria-hidden="true" width="'+z+'" height="'+z+'" '+(n==='Github'?'viewBox="0 0 16 16" fill="currentColor"':'viewBox="0 0 24 24" stroke-width="1.85" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"')+'>'+icons[n]+'</svg>'
 const act=(a,v='')=>'data-a="'+a+'" data-v="'+e(v)+'"'
 const icon=(a,n,title,v='',z=18,cls='')=>'<button class="icon '+cls+'" '+act(a,v)+' aria-label="'+e(title)+'" title="'+e(title)+'">'+ico(n,z)+'</button>'
+const keycap=k=>'<kbd class="keycap" aria-hidden="true">'+e(k)+'</kbd>'
+function panelKey(action,symbol,title,key){
+ const arrow=ico(symbol)
+ return '<button class="icon panel-key" '+act(action)+' aria-label="'+title+'" aria-keyshortcuts="'+(key==='Esc'?'Escape':key)+'" title="'+title+' ('+key+')">'+
+  (action==='prev'?arrow+keycap(key):keycap(key)+arrow)+'</button>'
+}
 const url=r=>'https://github.com/'+r.id
 const external=(u,body,cls='',extra='')=>'<a target="_blank" rel="noopener noreferrer" href="'+e(u)+'" class="'+cls+'" '+extra+'>'+body+'</a>'
 function safeSite(u){try{let v=new URL(u);if(/^https?:$/.test(v.protocol)&&!v.username&&!v.password)return v.href}catch{}return ''}
@@ -1650,9 +1659,10 @@ function avatar(r){
  const local=catalogIDs.has(r.id)
  return '<span class="avatar" aria-hidden="true">'+e(owner[0].toUpperCase())+'<img alt="" decoding="async" '+(local?'loading="lazy" src':'class="pending" data-src')+'="/avatar/'+encodeURIComponent(owner)+'"></span>'
 }
-function mark(r,heroButton=false){
+function mark(r,heroButton=false,inPanel=false){
  const is=!!saved(r.id),text=is?'取消收藏':'收藏到本地'
- return '<button class="'+(heroButton?'secondary':'icon bm')+(is?' saved':'')+'" '+act('save',r.id)+' aria-label="'+text+' '+e(label(r))+'" aria-pressed="'+is+'" title="'+text+'">'+ico('Bookmark',heroButton?17:20)+(heroButton?(is?'已收藏':'收藏'):'')+'</button>'
+ const shortcut=inPanel?' aria-keyshortcuts="S"':''
+ return '<button class="'+(heroButton?'secondary':'icon bm')+(is?' saved':'')+'" '+act('save',r.id)+' aria-label="'+text+' '+e(label(r))+'" aria-pressed="'+is+'" title="'+text+(inPanel?' (S)':'')+'"'+shortcut+'>'+ico('Bookmark',heroButton?17:20)+(inPanel?keycap('S'):'')+(heroButton?(is?'已收藏':'收藏'):'')+'</button>'
 }
 function navbar(){
  $('#nav').innerHTML=Object.entries(navs).map(([k,[n,t]])=>'<button '+act('nav',k)+(page===k?' class="on" aria-current="page"':'')+'>'+ico(n,18)+t+'</button>').join('')
@@ -1904,7 +1914,9 @@ function searchUI(open=true){
   sections.length?heading('相关分区')+sections.join(''):'')+
  (matches.length?heading(direct?'分区项目':q?'本地项目':'试试这些项目'):'')+
  matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')+
- (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>'+(direct?'Ctrl + ↵':'↵')+'</kbd></button>':'')
+ (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>'+(direct?'Ctrl + Enter':'Enter')+'</kbd></button>':'')
+ suggest.querySelector('.suggest-label')?.insertAdjacentHTML('beforeend',
+  '<span class="search-keys">'+keycap('↑↓')+'选择 '+keycap('Enter')+'确认 '+keycap('Esc')+'收起</span>')
  suggest.querySelectorAll('button').forEach((el,i)=>{
   el.id='suggestion-'+i;el.tabIndex=-1;el.setAttribute('role','option')
   el.setAttribute('aria-selected','false')
@@ -1928,6 +1940,8 @@ function searchKeys(evt){
    el.classList.toggle('active',i===chosen)
    el.setAttribute('aria-selected',String(i===chosen))
   })
+  const find=suggest.querySelector('.find kbd')
+  if(find)find.textContent=items[chosen].matches('.find')?'Enter':'Ctrl + Enter'
   search.setAttribute('aria-activedescendant',items[chosen].id)
   items[chosen].scrollIntoView({block:'nearest'})
  }
@@ -1997,7 +2011,7 @@ function step(d){
 function panelActions(r){
  return external(url(r),ico('Github',18)+'在 GitHub 打开'+ico('ArrowUpRight',16),'primary')+
  (safeSite(r.site)?external(safeSite(r.site),ico('Globe',16)+'项目主页','secondary','title="'+e(safeSite(r.site))+'"'):'')+
- icon('copy','Link','复制项目链接','',17)+mark(r)
+ icon('copy','Link','复制项目链接','',17)+mark(r,false,true)
 }
 function notes(){
  const v=saved(detail.id)
@@ -2023,13 +2037,13 @@ async function showProject(r,retry=false){
  const g=++previewGen
  detail={...r}
  const name=r.id.split('/')[1],owner=r.id.split('/')[0]
- panel.innerHTML='<div class="paneltop row">'+(randomMode?trailBar():'<div class="row">'+icon('prev','ChevronLeft','上一个项目 (K)')+
- '<span>'+(followingList?'第 '+(pos+1)+' 个':(pos+1)+' / '+browse.length)+'</span>'+icon('next','ChevronRight','下一个项目 (J)')+'</div>')+(randomMode||followingList?streamBadge():'')+icon('dismiss','X','关闭 (Esc)')+'</div>'+
+ panel.innerHTML='<div class="paneltop row">'+(randomMode?trailBar():'<div class="row">'+panelKey('prev','ChevronLeft','上一个项目','K')+
+ '<span>'+(followingList?'第 '+(pos+1)+' 个':(pos+1)+' / '+browse.length)+'</span>'+panelKey('next','ChevronRight','下一个项目','J')+'</div>')+(randomMode||followingList?streamBadge():'')+panelKey('dismiss','X','关闭','Esc')+'</div>'+
  '<div class="stream-wait" role="status" hidden></div><div class="panelbody"><div class="by">'+avatar(r)+'<div class="who"><span>'+e(owner)+'</span><h2>'+e(name)+'</h2></div></div>'+
  '<p id="project-text">'+e(summary(r))+'</p><button class="text-btn" id="show-source" '+act('original')+' hidden>查看原文</button><div id="project-stats" class="row"></div><div id="topics"></div>'+
  '<div id="project-actions" class="row"></div>'+
  (r.tip?'<div class="tip"><strong>'+ico('Sparkles',17)+'可以这样玩</strong><p>'+e(r.tip)+'</p></div>':'')+
- '<div id="notes"></div><section class="readme"><div class="readme-bar row"><strong>'+ico('BookOpen',18)+'README</strong><button class="text-btn" id="readme-focus" '+act('reader-focus')+' hidden>'+ico('BookOpenText',17)+'专注阅读</button></div><div id="reader-controls"></div>'+
+ '<div id="notes"></div><section class="readme"><div class="readme-bar row"><strong>'+ico('BookOpen',18)+'README</strong><button class="text-btn" id="readme-focus" aria-keyshortcuts="E" '+act('reader-focus')+' hidden>'+focusLabel(false)+'</button></div><div id="reader-controls"></div>'+
  '<div id="preview"><div class="blank"><span class="spin">'+ico('Loader',20)+'</span> 正在读取项目说明…</div></div>'+
  external(url(r)+'#readme','阅读完整 README '+ico('ArrowUpRight',15),'text-btn')+'</section></div>'
  panel.querySelector('[data-a=prev]').disabled=!pos
@@ -2100,7 +2114,7 @@ function settings(){
  toggle('unread','只看没逛过的','发现页自动隐藏足迹里已看过的项目。')+
  toggle('motion','界面动效','星光闪烁、卡片悬停与面板切换。')+
  '<div class="keyguide"><b>快捷键</b><div>'+
- [['/','搜索'],['Q / R','随机浏览后退 / 前进'],['J / K','下一个 / 上一个'],['E','专注阅读'],['S','收藏 / 取消收藏'],['Esc','关闭']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div></div>'+
+ [['/','搜索'],['↑ ↓','选择建议'],['Enter','确认'],['Ctrl + Enter','直搜 GitHub'],['Q / R','随机浏览后退 / 前进'],['J / K','下一个 / 上一个'],['E','专注阅读'],['S','收藏 / 取消收藏'],['Esc','关闭']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div></div>'+
  '<div class="fine">数据来自 GitHub 公开仓库。榜单每小时按需更新，隐藏部分成人内容、垃圾项目和攻击工具。绿色数字表示所选时段内新增的星标。中文机译仅供参考。收藏和笔记只保存在这台电脑上，不会修改 GitHub 账号。</div>'
  modal.insertAdjacentHTML('beforeend',external('/credits.txt','资源与开源许可 '+ico('ArrowUpRight',13),'text-btn credits'))
  if(!modal.open)modal.showModal()
