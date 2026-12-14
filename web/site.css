@@ -582,3 +582,20 @@ nav{gap:clamp(18px,2vw,29px)}
 .end-round button{padding-inline:13px}
 @media(max-width:480px){.paneltop .trail-bar{gap:6px}.trail-nav{padding-inline:0;font-size:12px;gap:5px}}
 @media(max-width:385px){.trail-nav kbd{display:none}}
+
+
+/* Live discovery */
+.avatar img.pending{opacity:0}
+.stream-state{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;font-weight:500;color:var(--muted)}
+.stream-state i{width:7px;height:7px;border-radius:50%;background:#50c9a4;box-shadow:0 0 0 4px #50c9a412}
+.stream-state[data-state=loading] i{background:var(--violet);box-shadow:0 0 0 4px var(--tint)}
+.stream-state[data-state=retry] i{background:#e7ac56;box-shadow:0 0 0 4px #e7ac5612}
+#toolbar .stream-state{margin-right:10px}
+.paneltop .stream-state{margin-left:auto;margin-right:9px}
+@media(max-width:540px){.paneltop .stream-state{display:none}}
+.stream-wait{background:var(--tint);color:var(--violet);padding:10px 22px;line-height:1.6;font-size:13px}
+#foot .stream-caption{border-left:1px solid var(--line);padding-left:13px}
+.grid>.card:nth-child(n+40){content-visibility:auto;contain-intrinsic-block-size:auto 175px}
+.grid.list>.card:nth-child(n+40){contain-intrinsic-block-size:auto 82px}
+@media(max-width:1120px){#toolbar .stream-state{display:none}}
+@media(max-width:660px){.grid.list>.card:nth-child(n+40){contain-intrinsic-block-size:auto 144px}#foot .stream-caption{width:100%;padding:0;border:0;text-align:center}}
