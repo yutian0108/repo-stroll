@@ -1,4 +1,9 @@
-"""Text-only previews. Share the GitHub connection pool, not cookies or per-repo state."""
+"""提取适合双语阅读的 README 文字节选。
+
+fetch_preview 优先请求 Markdown，较慢或失败时再尝试仓库页面。
+get_preview 在一天内复用缓存，过期后先返回旧内容并在后台更新。
+同一仓库的并发请求共享读取任务。
+"""
 import re
 import time
 import threading
