@@ -1,5 +1,10 @@
+# GitHub 页面解析与 README 文字提取
 beautifulsoup4==4.15.0
 mistune==3.2.1
+
+# 网络请求和本地翻译分词
 requests==2.34.2
 sentencepiece==0.2.3
+
+# Windows 便携版打包
 pyinstaller==6.22.3
