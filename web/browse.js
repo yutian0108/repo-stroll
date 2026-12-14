@@ -22,6 +22,15 @@ let field='',deck=[],catalog=[],fieldDay=0
 const localDay=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,13))/86400000)}
 const cycle=(rs,n)=>{if(!rs.length)return [];const cut=(n%rs.length+rs.length)%rs.length;return rs.slice(cut).concat(rs.slice(0,cut))}
 const liveRows=()=>Object.values(extraByField).flatMap(v=>v.rows||[]).concat(Object.values(backup).flat())
+let indexedCatalog=null,byId,catalogIDs
+function repoIndex(){
+ if(indexedCatalog!==catalog){
+  indexedCatalog=catalog
+  catalogIDs=new Set(catalog.map(r=>r.id))
+  byId=new Map([...catalog,...liveRows()].map(r=>[L(r.id),r]))
+ }
+ return byId
+}
 function fieldBadge(g){
  const item=fields[g]
  if(!item)return '<span class="meta-end">'+e(g)+'</span>'
@@ -40,6 +49,7 @@ function initializeFields(list,first){
   extraByField[g]=saved
  }
  for(const g of diverse)backup[g]=selectRows(first?.[g]?.rows||[],g,known).map(r=>({...r,online:false,backup:true}))
+ repoIndex()
 }
 function fieldPicks(){
  fieldDay=localDay();resetDeck()
@@ -172,6 +182,7 @@ async function fillBuffer(){
    // Evict consumed rows first. IDs already used by R are tracked independently.
    const score=r=>Number(dealtIDs.has(L(r.id)))*2+Number(presented.has(L(r.id))||pastCards.has(L(r.id)))
    cache.rows=[...rows,...cache.rows].sort((a,b)=>score(a)-score(b)).slice(0,100)
+   indexedCatalog=null
    saveLocal('gg.field.'+g,cache)
    stream.added+=count;stream.last=g;stream.failed=0;stream.error=''
   }catch(ex){
@@ -228,6 +239,7 @@ window.addEventListener('storage',ev=>{
  const fresh=loadField(g)
  if(fresh.at<=extraByField[g].at)return
  extraByField[g]=fresh
+ indexedCatalog=null
  if(browsing())continueBrowsing()
 })
 ;
@@ -244,8 +256,14 @@ function chooseCards(){
  const groups=field?[field]:cycle(diverse,deckPass*2)
  const bins=groups.map(g=>{
   const rows=allFor(g).filter(r=>!presented.has(L(r.id))&&(!pref.unread||!old.has(L(r.id))))
-  const score=r=>8*Number(old.has(L(r.id))||dealtIDs.has(L(r.id)))+4*Number(pastCards.has(L(r.id)))+2*Number(!field&&featured.has(L(r.id)))+Number(!r.online)
-  return cycle(rows,fieldDay+deckPass).sort((a,b)=>score(a)-score(b))
+  // Stable rank from four flags. Compute it just once per candidate.
+  const buckets=Array.from({length:16},()=>[])
+  for(const r of cycle(rows,fieldDay+deckPass)){
+   const id=L(r.id)
+   const score=8*Number(old.has(id)||dealtIDs.has(id))+4*Number(pastCards.has(id))+2*Number(!field&&featured.has(id))+Number(!r.online)
+   buckets[score].push(r)
+  }
+  return buckets.flat()
  })
  const out=[],size=field?18:27
  while(out.length<size){
@@ -339,47 +357,62 @@ function continueBrowsing(){
 // Keep foreground work ahead of speculative requests on the local HTTP connection pool.
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const previewJobs=new Map(),quickReads=new Map()
-const cacheDB=new Promise(resolve=>{
- try{
-  const req=indexedDB.open('gg.reader.cache',1)
-  req.onupgradeneeded=()=>req.result.createObjectStore('previews').createIndex('stored','stored')
-  req.onsuccess=()=>resolve(req.result)
-  req.onerror=req.onblocked=()=>resolve(null)
- }catch{resolve(null)}
-})
-async function diskRead(id){
- const db=await cacheDB
- if(!db)return
- return new Promise(resolve=>{
-  try{
-   const req=db.transaction('previews').objectStore('previews').get(id)
-   req.onsuccess=()=>resolve(req.result)
-   req.onerror=()=>resolve()
-  }catch{resolve()}
+function localCache(name,table,limit){
+ const ready=new Promise(resolve=>{
+   try{
+    const req=indexedDB.open(name,1)
+    req.onupgradeneeded=()=>req.result.createObjectStore(table).createIndex('stored','stored')
+    req.onsuccess=()=>resolve(req.result)
+    req.onerror=req.onblocked=()=>resolve(null)
+   }catch{resolve(null)}
  })
+ async function get(id){
+  const db=await ready
+  if(!db)return
+  return new Promise(resolve=>{
+   try{
+    const req=db.transaction(table).objectStore(table).get(id)
+    req.onsuccess=()=>resolve(req.result)
+    req.onerror=()=>resolve()
+   }catch{resolve()}
+  })
+ }
+ async function put(id,value){
+  const storage=await ready
+  if(!storage)return
+  try{
+   const store=storage.transaction(table,'readwrite').objectStore(table)
+   if(!pref.keepHistory)return
+   store.put(value,id)
+   const size=store.count()
+   size.onsuccess=()=>{
+    let remove=size.result-limit
+    if(remove<=0)return
+    const oldest=store.index('stored').openCursor()
+    oldest.onsuccess=()=>{
+     const row=oldest.result
+     if(!row||!remove)return
+     row.delete();remove--;row.continue()
+    }
+   }
+  }catch{}
+ }
+ async function clear(){
+  const storage=await ready
+  try{storage?.transaction(table,'readwrite').objectStore(table).clear()}catch{}
+ }
+ return {get,put,clear}
 }
-async function keepRead(id,info){
+const previews=localCache('gg.reader.cache','previews',400)
+const translations=localCache('gg.translations.v1','sentences',3000)
+function forgetReadingCache(){
+ quickReads.clear();previews.clear();translations.clear()
+}
+function keepRead(id,info){
  const value={info,stored:Date.now()}
  quickReads.set(id,value)
  if(quickReads.size>120)quickReads.delete(quickReads.keys().next().value)
- const storage=await cacheDB
- if(!storage)return
- try{
-  const store=storage.transaction('previews','readwrite').objectStore('previews')
-  if(!pref.keepHistory)return
-  store.put(value,id)
-  const size=store.count()
-  size.onsuccess=()=>{
-   let remove=size.result-400
-   if(remove<=0)return
-   const oldest=store.index('stored').openCursor()
-   oldest.onsuccess=()=>{
-    const row=oldest.result
-    if(!row||!remove)return
-    row.delete();remove--;row.continue()
-   }
-  }
- }catch{}
+ if(pref.keepHistory)previews.put(id,value)
 }
 async function requestRead(id,valid,background){
  if(!valid())return
@@ -403,7 +436,7 @@ async function requestRead(id,valid,background){
 async function readProject(r,valid,background=false,retry=false){
  const id=r.id
  if(!retry){
-  const cached=quickReads.get(id)||(pref.keepHistory?await Promise.race([diskRead(id),pause(75)]):null)
+  const cached=quickReads.get(id)||(pref.keepHistory?await Promise.race([previews.get(id),pause(75)]):null)
   if(cached?.info?.blocks?.length){
    quickReads.set(id,cached)
    if(quickReads.size>120)quickReads.delete(quickReads.keys().next().value)
@@ -412,7 +445,7 @@ async function readProject(r,valid,background=false,retry=false){
   }
  }
  if(!valid())return
- if(!background&&(r.online||r.backup)&&!previewJobs.has(id))await pause(85)
+ if(!background&&(r.online||r.backup)&&!previewJobs.has(id))await pause(32)
  return requestRead(id,valid,background)
 }
 let warmTimer,hoverTimer
@@ -458,20 +491,43 @@ function primeDiscovery(){
 // One translation is enough to saturate the local model. Discard work for detached panels.
 const pendingText=[]
 let translating=false
+// The same English sentence may contain different project names or inline code.
+const translationKey=(text,literals)=>JSON.stringify([text,literals])
+function cachedSummary(r){
+ if(r.raw&&transCache.size)return transCache.get(translationKey(r.raw,readmeLiterals(r.raw,[],r)))
+}
+function finishText(job,out){
+ if(out&&out!==job.text){
+  transCache.set(job.key,out)
+  if(transCache.size>1800)transCache.delete(transCache.keys().next().value)
+ }
+ transPending.delete(job.key)
+ job.resolve(out||job.text)
+}
+async function scheduleText(job){
+ if(job.keep){
+  const hit=await Promise.race([translations.get(job.key),pause(50)])
+  if(typeof hit?.text==='string'&&hit.text)return finishText(job,hit.text)
+ }
+ pendingText.push(job)
+ processText()
+}
 function translate(text,element=null,priority=3,literals=[]){
- if(curatedTranslation(text))return Promise.resolve(curatedTranslation(text))
- if(transCache.has(text))return Promise.resolve(transCache.get(text))
- const pending=transPending.get(text)
+ const reviewedText=curatedTranslation(text)
+ if(reviewedText)return Promise.resolve(reviewedText)
+ const key=translationKey(text,literals)
+ if(transCache.has(key))return Promise.resolve(transCache.get(key))
+ const pending=transPending.get(key)
  if(pending){
   pending.priority=Math.max(priority,pending.priority)
-  pending.targets.push(element)
+  pending.targets.add(element)
   return pending.result
  }
  let resolve
  const result=new Promise(done=>resolve=done)
- const job={text,result,resolve,priority,targets:[element],literals}
- transPending.set(text,job);pendingText.push(job)
- processText()
+ const job={key,text,result,resolve,priority,targets:new Set([element]),literals,keep:!!element&&pref.keepHistory}
+ transPending.set(key,job)
+ scheduleText(job)
  return result
 }
 async function processText(){
@@ -481,15 +537,14 @@ async function processText(){
   pendingText.sort((a,b)=>b.priority-a.priority)
   const job=pendingText.shift(),{text}=job
   let out=text
-  if(job.targets.some(el=>!el||el.isConnected)){
+  if([...job.targets].some(el=>!el||el.isConnected)){
    try{
     const data=await api('translate',{text,literals:job.literals},18000)
     out=data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
-    transCache.set(text,out)
-    if(transCache.size>1800)transCache.delete(transCache.keys().next().value)
+    if(job.keep&&pref.keepHistory&&out&&out!==text)translations.put(job.key,{text:out,stored:Date.now()})
    }catch{}
   }
-  transPending.delete(text);job.resolve(out)
+  finishText(job,out)
  }
  translating=false
 }
@@ -545,13 +600,20 @@ const englishPattern=/[A-Za-z]+(?:[-’'][A-Za-z]+)*/g
 const normalized=t=>t.trim().toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ')
 const dictCache=new Map()
 const segments=new Intl.Segmenter('en',{granularity:'sentence'})
+let wordIndex=new Map()
+const wordSpans=new Map()
+function setBook(items){
+ words=items
+ wordIndex=new Map(items.map(w=>[w.key,w]))
+ wordSpans.clear()
+}
 function storedWords(){try{const data=JSON.parse(localStorage.getItem(wordStorage)||'[]');return Array.isArray(data)?data:[]}catch{return []}}
 function updateBook(items){
- try{localStorage.setItem(wordStorage,JSON.stringify(items));words=items;return true}
+ try{localStorage.setItem(wordStorage,JSON.stringify(items));setBook(items);return true}
  catch{toast('本机存储空间不足，请先导出生词。');return false}
 }
 function initStudy(){
- words=storedWords()
+ setBook(storedWords())
  readingMode=localStorage.getItem('gg.reader')||'both'
  speechRate=Number(localStorage.getItem('gg.rate'))||1
  window.speechSynthesis?.getVoices()
@@ -564,14 +626,25 @@ function initStudy(){
  document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&$('#lookup')&&!panel.open)closeLookup()
  })
- window.addEventListener('storage',ev=>{if(ev.key===wordStorage){words=storedWords();if(page==='words'&&!panel.open)renderWords(false)}})
+ window.addEventListener('storage',ev=>{if(ev.key===wordStorage||ev.key===null){setBook(storedWords());if(page==='words'&&!panel.open)renderWords(false)}})
  window.addEventListener('resize',closeLookup)
  $('#word-import').addEventListener('change',ev=>{importWords(ev.target.files[0]);ev.target.value=''})
  document.addEventListener('input',ev=>{if(ev.target.id==='word-filter'){wordFilter=ev.target.value;renderWords(true)}})
  modal.addEventListener('close',stopAudio)
 }
+const definitions=new Map()
+async function loadEntries(keys){
+ const missing=keys.filter(k=>!definitions.has(k))
+ if(!missing.length)return
+ try{
+  const entries=await api('lookup',{keys:missing},3000)
+  for(const [word,entry] of Object.entries(entries))definitions.set(word,entry)
+  while(definitions.size>3000)definitions.delete(definitions.keys().next().value)
+ }catch{} // Legacy builds and damaged indexes can still use the compressed shards.
+}
 async function dictionary(k){
  if(!/^[a-z]/.test(k))return null
+ if(definitions.has(k))return definitions.get(k)
  const initial=k[0]
  if(!dictCache.has(initial)){
   if(dictCache.size>=4)dictCache.delete(dictCache.keys().next().value)
@@ -588,10 +661,11 @@ async function dictionary(k){
 }
 async function lookupTerm(value){
  const k=normalized(value).replace(/'s$/,'')
+ const stems=[...new Set([k.replace(/ies$/,'y'),k.replace(/s$/,''),k.replace(/(?:ed|ing)$/,''),k.replace(/(?:ed|ing)$/,'e')])].filter(s=>s!==k&&s.length>=3)
+ if(/^[a-z]/.test(k)&&k.length<=120)await loadEntries([k,...stems])
  let row=await dictionary(k),base=row?.[2]||''
  if(!row){
-  for(const stem of [k.replace(/ies$/,'y'),k.replace(/s$/,''),k.replace(/(?:ed|ing)$/,''),k.replace(/(?:ed|ing)$/,'e')]){
-   if(stem===k||stem.length<3)continue
+  for(const stem of stems){
    if(await dictionary(stem)){base=stem;row=['','',stem,'变形'];break}
   }
  }
@@ -627,8 +701,16 @@ function linesFrom(blocks){
 function tokens(s){
  let last=0,html=''
  for(const m of s.matchAll(englishPattern)){
-  const mark=words.some(w=>w.key===normalized(m[0]))
-  html+=e(s.slice(last,m.index))+'<span class="lookup-term'+(mark?' memorized':'')+'" '+act('lookup',m[0])+'>'+e(m[0])+'</span>'
+  const token=m[0]
+  let span=wordSpans.get(token)
+  if(!span){
+   const mark=wordIndex.has(normalized(token))
+   const safe=e(token)
+   span='<span class="lookup-term'+(mark?' memorized':'')+'" data-a="lookup" data-v="'+safe+'">'+safe+'</span>'
+   if(wordSpans.size>=6000)wordSpans.clear()
+   wordSpans.set(token,span)
+  }
+  html+=e(s.slice(last,m.index))+span
   last=m.index+m[0].length
  }
  return html+e(s.slice(last))
@@ -667,16 +749,16 @@ async function translateRow(i,el){
  row.zh=zh
  el.classList.remove('waiting')
  el.textContent=zh
- if(zh===t&&readingMode==='both')el.hidden=true
+ el.hidden=zh===t&&readingMode==='both'
 }
-function drawText(){
+function drawText(reuse=false){
  const holder=$('#preview'),hasEn=studyBlocks.some(r=>r.english)
  zhWatch?.disconnect()
  $('#reader-controls').hidden=!hasEn
  if(hasEn)controls()
  holder.className='mode-'+readingMode
  const pending=readyBlocks?'<button class="text-btn" '+act('preview-ready')+'>README 已就绪，点击阅读</button>':'正在读取 README，可以先读简介。'
- holder.innerHTML=(holder.dataset.fallback==='loading'?'<div class="read-tip">'+pending+'</div>':holder.dataset.fallback==='true'?'<div class="read-tip">暂时读不到 README，以下是仓库简介。<button class="text-btn" '+act('preview-retry')+'>重新读取</button></div>':'')+
+ if(!reuse)holder.innerHTML=(holder.dataset.fallback==='loading'?'<div class="read-tip">'+pending+'</div>':holder.dataset.fallback==='true'?'<div class="read-tip">暂时读不到 README，以下是仓库简介。<button class="text-btn" '+act('preview-retry')+'>重新读取</button></div>':'')+
  studyBlocks.map((r,i)=>{
   const heading=r.tag==='h'
   const read='<div data-line="'+i+'" class="pair'+(heading?' heading':'')+(!r.english?' native':'')+'">'
@@ -691,7 +773,11 @@ function drawText(){
    zhWatch.unobserve(el)
    translateRow(+el.dataset.line,el.querySelector('.zh-line'))
   }),{root:$('.panelbody'),rootMargin:'130px'})
-  $$('#preview .pair:not(.native)').forEach(el=>zhWatch.observe(el))
+  for(const el of holder.querySelectorAll('.pair:not(.native)')){
+   const row=studyBlocks[+el.dataset.line]
+   if(reuse&&row.zh)el.querySelector('.zh-line').hidden=row.zh===row.text&&readingMode==='both'
+   else zhWatch.observe(el)
+  }
  }
 }
 function closeLookup(){
@@ -754,7 +840,7 @@ function positionLookup(card,rect){
  card.style.left=x+'px';card.style.top=top+'px'
 }
 function saveTermButton(){
- const found=words.some(w=>w.key===looked.key)
+ const found=wordIndex.has(looked.key)
  return '<button class="small-btn take'+(found?' on':'')+'" '+act('save-word')+'>'+ico(found?'Check':'BookA',15)+(found?'已加入生词本':'加入生词本')+'</button>'
 }
 async function openLookup(term,el,rect=el.getBoundingClientRect()){
@@ -780,7 +866,7 @@ async function openLookup(term,el,rect=el.getBoundingClientRect()){
 }
 function toggleWord(){
  if(!looked)return
- const w=looked,found=words.find(x=>x.key===w.key)
+ const w=looked,found=wordIndex.get(w.key)
  if(!updateBook(found?words.filter(x=>x.key!==w.key):[w,...words]))return
  $('#lookup .take').outerHTML=saveTermButton()
  $$('.lookup-term').filter(el=>normalized(el.dataset.v)===w.key).forEach(el=>el.classList.toggle('memorized',!found))
@@ -798,9 +884,22 @@ function marked(w,blank=false){
 }
 function wordRows(){
  const q=wordFilter.toLowerCase().trim()
- return words.filter(w=>(wordTab==='all'||(wordTab==='known')===!!w.known)&&[w.term,w.meaning,w.source,w.sentence,w.base].join(' ').toLowerCase().includes(q))
+ if(!q&&wordTab==='all')return words
+ return words.filter(w=>(wordTab==='all'||(wordTab==='known')===!!w.known)&&(!q||[w.term,w.meaning,w.source,w.sentence,w.base].join(' ').toLowerCase().includes(q)))
 }
-function renderWords(partial){
+let visibleWords=[],wordLimit=0
+const wordEnd=new IntersectionObserver(entries=>{
+ if(page!=='words'||!entries.some(x=>x.isIntersecting)||wordLimit>=visibleWords.length)return
+ appendWords()
+},{rootMargin:'720px 0px'})
+function appendWords(){
+ const batch=visibleWords.slice(wordLimit,wordLimit+24)
+ wordLimit+=batch.length
+ cards.insertAdjacentHTML('beforeend',batch.map(wordCard).join(''))
+ if(wordLimit>=visibleWords.length)wordEnd.disconnect()
+}
+function renderWords(partial,retain=false){
+ const limit=retain?wordLimit:24
  const heading=$('#headline'),bar=$('#toolbar')
  if(!partial){
   observer.disconnect();navbar();hero.hidden=true;bar.hidden=false
@@ -809,9 +908,18 @@ function renderWords(partial){
   bar.innerHTML='<div class="tabs word-tabs">'+[['all','全部',words.length],['review','待复习',words.filter(x=>!x.known).length],['known','已掌握',words.filter(x=>x.known).length]].map(([k,t,n])=>'<button '+act('word-tab',k)+' class="tab '+(wordTab===k?'on':'')+'">'+t+' '+n+'</button>').join('')+'</div><label class="filterbox">'+ico('Search',16)+'<input id="word-filter" value="'+e(wordFilter)+'" placeholder="搜索单词、释义或原句"></label>'
  }
  shown=[]
- const rows=wordRows()
+ wordEnd.disconnect()
+ visibleWords=wordRows()
+ wordLimit=0
  cards.className='study-list'
- cards.innerHTML=rows.map(w=>{
+ cards.replaceChildren()
+ if(visibleWords.length){
+  do{appendWords()}while(wordLimit<limit&&wordLimit<visibleWords.length)
+  if(wordLimit<visibleWords.length)wordEnd.observe($('#foot'))
+ }else cards.innerHTML=words.length?empty('SearchX','当前没有匹配的生词','可以切换分组或搜索其他单词。'):empty('BookA','从喜欢的项目里学英语','打开项目的 README，点一个英文单词或划选短语，就能把它和原句一起收在这里。','sample','试读一段设计项目')
+ $('#foot').innerHTML='生词保存在本机当前浏览器中，可导出备份。'
+}
+function wordCard(w){
   const k=w.key
   return '<article class="word-card"><div class="row word-line"><h2>'+e(w.term)+'</h2>'+icon('word-sound','Volume2','听单词',k,17)+
    (w.ipa?'<span class="phonetics">/'+e(w.ipa)+'/</span>':'')+
@@ -819,8 +927,6 @@ function renderWords(partial){
    '<p class="sense">'+e(w.meaning)+'</p><div class="example"><div class="row"><p lang="en">'+marked(w)+'</p>'+icon('word-sentence','Volume2','朗读例句',k,15)+'</div>'+
    (w.zh?'<p>'+e(w.zh)+'</p>':'')+'</div>'+
    '<div class="row provenance"><button class="text-btn" '+act('source-project',k)+'>'+ico('Github',15)+e(w.source)+' '+ico('ChevronRight',14)+'</button><span>'+timeStamp(w.time)+'</span></div></article>'
- }).join('')||(words.length?empty('SearchX','当前没有匹配的生词','可以切换分组或搜索其他单词。'):empty('BookA','从喜欢的项目里学英语','打开项目的 README，点一个英文单词或划选短语，就能把它和原句一起收在这里。','sample','试读一段设计项目'))
- $('#foot').innerHTML='生词保存在本机当前浏览器中，可导出备份。'
 }
 function review(){
  if(quizIndex>=practice.length){
@@ -855,10 +961,10 @@ async function importWords(file){
  }catch{toast('请选择从生词本导出的 JSON 备份')}
 }
 function studyAction(a,v,btn){
- const w=words.find(x=>x.key===v)
+ const w=wordIndex.get(v)
  switch(a){
  case 'reader-focus':focusReading();break
- case 'read-mode':readingMode=v;localStorage.setItem('gg.reader',v);stopAudio();drawText();break
+ case 'read-mode':readingMode=v;localStorage.setItem('gg.reader',v);stopAudio();closeLookup();drawText(true);break
  case 'rate':
   speechRate=({1:0.8,0.8:0.65,0.65:1.2})[speechRate]||1
   localStorage.setItem('gg.rate',String(speechRate));controls();break
@@ -876,13 +982,13 @@ function studyAction(a,v,btn){
  case 'word-page':wordTab='all';wordFilter='';move('words');break
  case 'word-tab':wordTab=v;renderWords(false);break
  case 'sample':openProject('penpot/penpot',features);break
- case 'word-known':updateBook(words.map(x=>x===w?{...x,known:!x.known}:x));renderWords(false);break
+ case 'word-known':updateBook(words.map(x=>x===w?{...x,known:!x.known}:x));renderWords(false,true);break
  case 'word-sound':if(w)speak(w.term,btn);break
  case 'word-sentence':if(w)speak(w.sentence,btn);break
  case 'word-remove':
   modal.innerHTML='<div class="row dialog-top"><h2>移除 '+e(w.term)+'？</h2>'+icon('closeModal','X','取消')+'</div><p>这个词和例句都会从生词本中移除。</p><div class="row confirm"><button class="secondary" '+act('closeModal')+'>取消</button><button class="primary" '+act('delete-word',v)+'>移除</button></div>'
   modal.showModal();break
- case 'delete-word':updateBook(words.filter(x=>x!==w));modal.close();renderWords(false);break
+ case 'delete-word':updateBook(words.filter(x=>x!==w));modal.close();renderWords(false,true);break
  case 'source-project':{
   const item=record(w.source)||{id:w.source,desc:'生词出处',raw:w.sentence}
   randomMode=false;browse=[item];pos=0
@@ -1010,6 +1116,8 @@ function readmeLiterals(text,inline,repo){
 'use strict'
 // Back and forward follow the same path. The set of drawings survives cache eviction.
 const routeKey='gg.trail.v2'
+const deltaKey='gg.trail.delta',positionKey='gg.trail.position'
+let trailDelta=[],rewriteTrail=false
 let trail={items:[],cursor:-1,dealt:[],recent:[]},trailWarning=false
 const dealtIDs=new Set()
 const walkScope=streamGroup
@@ -1019,10 +1127,46 @@ function restoreTrail(){
  const next=readLocal(routeKey,null)
  if(next&&Array.isArray(next.items)&&Array.isArray(next.dealt)&&Array.isArray(next.recent)&&Number.isInteger(next.cursor)&&next.cursor<next.items.length&&next.cursor>=-1){
   trail=next
+  trailDelta=[];lastDeltaLength=0;rewriteTrail=false
   dealtIDs.clear()
   for(const id of trail.dealt)dealtIDs.add(id)
   for(let i=0;i<(trail.archives||0);i++)for(const id of readLocal('gg.drawn.'+i,[]))dealtIDs.add(id)
+  if(trail.rev){
+   const delta=readLocal(deltaKey,null)
+   if(delta?.rev===trail.rev&&Array.isArray(delta.items)&&delta.items.every(r=>typeof r?.id==='string')){
+    for(const item of delta.items){
+     const id=L(item.id)
+     if(!dealtIDs.has(id)){trail.dealt.push(id);dealtIDs.add(id)}
+     trail.items.push(item)
+    }
+    trail.items=trail.items.slice(-750)
+    trailDelta=delta.items
+    lastDeltaLength=trailDelta.length
+    if(Array.isArray(delta.recent))trail.recent=delta.recent
+    trail.cursor=trail.items.length-1
+   }
+   const position=readLocal(positionKey,null)
+   if(position?.rev===trail.rev&&position.n===trailDelta.length&&Number.isInteger(position.cursor)&&position.cursor>=0&&position.cursor<trail.items.length)trail.cursor=position.cursor
+  }
  }
+}
+let lastDeltaLength=0
+function saveTrailState(){
+ // A full checkpoint plus at most 31 appended projects. Q/R within past
+ // positions changes only the cursor. The revision fences out obsolete tails.
+ if(!trail.rev||rewriteTrail||trailDelta.length>=32){
+  const rev=crypto.randomUUID()
+  if(!saveLocal(routeKey,{...trail,rev}))return false
+  trail.rev=rev;trailDelta=[];lastDeltaLength=0;rewriteTrail=false
+  localStorage.removeItem(deltaKey)
+  localStorage.removeItem(positionKey)
+  return true
+ }
+ if(trailDelta.length!==lastDeltaLength){
+  if(!saveLocal(deltaKey,{rev:trail.rev,items:trailDelta,recent:trail.recent}))return false
+  lastDeltaLength=trailDelta.length
+ }
+ return saveLocal(positionKey,{rev:trail.rev,n:trailDelta.length,cursor:trail.cursor})
 }
 function writeTrail(){
  if(!pref.keepHistory)return
@@ -1030,28 +1174,34 @@ function writeTrail(){
  if(trail.dealt.length>=2000){
   const n=trail.archives||0
   if(saveLocal('gg.drawn.'+n,trail.dealt.slice(0,1000))){
-   trail.archives=n+1;trail.dealt.splice(0,1000)
+   trail.archives=n+1;trail.dealt.splice(0,1000);rewriteTrail=true
   }
  }
- if(!saveLocal(routeKey,trail)&&!trailWarning){toast('本地存储空间不足，新项目只在当前窗口去重。');trailWarning=true}
+ if(!saveTrailState()&&!trailWarning){toast('本地存储空间不足，新项目只在当前窗口去重。');trailWarning=true}
 }
 function eraseTrail(){
+ forgetReadingCache()
  for(let i=0;i<(trail.archives||0);i++)localStorage.removeItem('gg.drawn.'+i)
  trail={items:[],cursor:-1,dealt:[],recent:[]}
+ trailDelta=[];lastDeltaLength=0;rewriteTrail=false
+ localStorage.removeItem(deltaKey);localStorage.removeItem(positionKey)
  plannedDraw=null;dealtIDs.clear();pastCards.clear()
  localStorage.removeItem('gg.cards')
  localStorage.removeItem(routeKey)
 }
 function snapshot(r){
  const item={id:r.id,group:r.group||'',lang:r.lang||'',stars:r.stars,forks:r.forks,raw:r.raw?.slice(0,400)}
- item.desc=(r.translation||transCache.get(r.raw)||r.desc||r.raw||'').slice(0,340)
+ item.desc=(r.translation||cachedSummary(r)||r.desc||r.raw||'').slice(0,340)
  return item
 }
 function appendTrail(r){
  const id=L(r.id)
  if(!dealtIDs.has(id)){dealtIDs.add(id);trail.dealt.push(id)}
+ if(trail.cursor+1!==trail.items.length)rewriteTrail=true
  trail.items.splice(trail.cursor+1)
- trail.items.push(snapshot(r))
+ const item=snapshot(r)
+ trail.items.push(item)
+ if(pref.keepHistory)trailDelta.push(item)
  if(trail.items.length>750)trail.items.shift()
  trail.cursor=trail.items.length-1
  if(r.group)trail.recent=trail.recent.filter(g=>g!==r.group).concat(r.group)
@@ -1060,11 +1210,11 @@ function appendTrail(r){
 function activeTrail(){
  // Navigation only needs full metadata for the visible project and the next prefetch.
  const route=trail.items.slice()
- const lookup=new Map([...catalog,...liveRows()].map(r=>[L(r.id),r]))
+ const lookup=repoIndex()
  for(const i of [trail.cursor,trail.cursor+1]){
   if(!route[i])continue
   const id=L(route[i].id)
-  route[i]=lookup.get(id)||lib.history.find(r=>L(r.id)===id)||lib.saved.find(r=>L(r.id)===id)||route[i]
+  route[i]=lookup.get(id)||lib.history.find(r=>L(r.id)===id)||saved(id)||route[i]
  }
  return route
 }
@@ -1154,13 +1304,21 @@ let page='home',db,lib,pref,filter='',lang='',group='',sort='recent',dateKey='',
 let batch='',busy=false,error='',seq=0,results=null,query='',searchPage=1,toastTimer,saveQueue=Promise.resolve(),previewGen=0
 let chosen=-1,unread=false,randomMode=false,transCache=new Map(),transPending=new Map()
 const hero=$('#hero'),cards=$('#cards'),panel=$('#panel'),modal=$('#modal'),menu=$('#menu'),search=$('#search'),suggest=$('#suggest')
-const L=id=>id.toLowerCase(),saved=id=>lib.saved.find(r=>L(r.id)===L(id))
+const L=id=>id.toLowerCase()
+let savedRows,savedIndex
+function saved(id){
+ if(savedRows!==lib.saved){
+  savedRows=lib.saved
+  savedIndex=new Map(savedRows.map(row=>[L(row.id),row]))
+ }
+ return savedIndex.get(L(id))
+}
 const key=()=>pref.feed==='trends'?pref.period:pref.feed
 const activeKey=()=>key()+(lang?'|'+lang:'')
 const fullList=()=>unique([...db.collection,...liveRows(),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
-const record=id=>[detail,...shown,...features,...fullList()].find(r=>r?.id===id)
+const record=id=>detail?.id===id?detail:shown.find(r=>r.id===id)||features.find(r=>r.id===id)||fullList().find(r=>r.id===id)
 const label=r=>r.title||r.id.split('/')[1]
-const summary=r=>(pref.english?r.raw:'')||r.translation||transCache.get(r.raw)||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
+const summary=r=>(pref.english?r.raw:'')||r.translation||cachedSummary(r)||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
 function toast(msg){
  const root=panel.open?panel:modal.open?modal:document.body
  const t=root.querySelector(':scope > .toast')||Object.assign(document.createElement('div'),{className:'toast'})
@@ -1171,11 +1329,46 @@ async function api(path,body,ms=26000,signal=null){
  const deadline=AbortSignal.timeout(ms)
  const opts={signal:signal?AbortSignal.any([deadline,signal]):deadline}
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(path==='library'&&opts.body&&new Blob([opts.body]).size<48000)opts.keepalive=true
  const r=await fetch('/api/'+path,opts),v=await r.json()
  if(!r.ok)throw new Error(v.error||'network')
  return v
 }
+// Preserve ordering with note, preference, and bookmark writes. Coalesce adjacent
+// views only. The server acknowledges them without sending the whole library.
+let viewBatch=null
+function queueView(row){
+ if(viewBatch&&viewBatch.rows.length<32){
+  viewBatch.rows.push(row)
+  return saveQueue
+ }
+ const batch={rows:[row]}
+ let release
+ const ready=new Promise(resolve=>{release=resolve})
+ const timer=setTimeout(release,32)
+ batch.flush=()=>{clearTimeout(timer);release()}
+ viewBatch=batch
+ saveQueue=saveQueue.then(async()=>{
+  await ready
+  if(viewBatch===batch)viewBatch=null
+  const {rows}=batch
+  const response=await api('library',{op:'views',rows})
+  if(Array.isArray(response.history)){lib=response;return true}
+  const seen=new Set()
+  const entries=[]
+  for(let i=rows.length-1;i>=0;i--){
+   const id=L(rows[i].id)
+   if(!seen.has(id)){seen.add(id);entries.push({...rows[i],time:response.at})}
+  }
+  lib.history=entries.concat(lib.history.filter(r=>!seen.has(L(r.id)))).slice(0,250)
+  return true
+ }).catch(()=>{toast('足迹保存失败，请重新打开逛逛 GitHub');return false})
+ return saveQueue
+}
 function persist(op,values={}){
+ if(op==='view')return queueView(values.row)
+ viewBatch?.flush()
+ viewBatch=null
  const body={op,...values}
  saveQueue=saveQueue.then(async()=>{
   lib=await api('library',body)
@@ -1203,7 +1396,7 @@ const observer=new IntersectionObserver(entries=>entries.forEach(async ent=>{
 }),{rootMargin:'180px'})
 function avatar(r){
  const owner=r.id.split('/')[0]
- const local=catalog.some(c=>c.id===r.id)
+ const local=catalogIDs.has(r.id)
  return '<span class="avatar" aria-hidden="true">'+e(owner[0].toUpperCase())+'<img alt="" decoding="async" '+(local?'loading="lazy" src':'class="pending" data-src')+'="/avatar/'+encodeURIComponent(owner)+'"></span>'
 }
 function mark(r,heroButton=false){
@@ -1277,9 +1470,16 @@ function project(r){
 function empty(n,t,body='',a='',label=''){
  return '<div class="empty">'+ico(n,39)+'<h3>'+e(t)+'</h3>'+(body?'<p>'+e(body)+'</p>':'')+(a?'<button '+act(a)+' class="secondary">'+e(label)+'</button>':'')+'</div>'
 }
-function match(rs,q){
+function match(rs,q,limit=Infinity){
  const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean)
- return rs.filter(r=>{const content=[r.id,r.lang,r.desc,r.raw,r.translation,r.note,r.group,r.title,...r.topics||[]].join(' ').toLowerCase();return words.every(w=>content.includes(w))})
+ if(!words.length)return rs.slice(0,limit)
+ const matches=[]
+ for(const r of rs){
+  const content=[r.id,r.lang,r.desc,r.raw,r.translation,r.note,r.group,r.title,...r.topics||[]].join(' ').toLowerCase()
+  if(words.every(w=>content.includes(w)))matches.push(r)
+  if(matches.length>=limit)break
+ }
+ return matches
 }
 function listing(){
  if(page==='home'){
@@ -1302,6 +1502,9 @@ function redraw(partial=false){
  endWatch.disconnect();imageWatch.disconnect();visibleAvatars.clear()
  if(!partial)fieldBar()
  if(page==='words'){renderWords(partial);return}
+ wordEnd.disconnect()
+ visibleWords=[]
+ wordLimit=0
  listing()
  if(!partial){navbar();banner();toolbar()}
  const status=$('#status'),footer=$('#foot'),data=db.feeds[activeKey()]
@@ -1433,7 +1636,7 @@ function searchUI(open=true){
  search.setAttribute('aria-expanded',String(open))
  if(!open)return
  chosen=-1
- const matches=q?match(fullList(),q).slice(0,5):features.slice(0,4)
+ const matches=q?match(fullList(),q,5):features.slice(0,4)
  suggest.innerHTML='<label>'+(q?'本地匹配':'试试这些项目')+'</label>'+
  matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')+
  (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>↵</kbd></button>':'')
@@ -1525,13 +1728,18 @@ function notes(){
  $('#notes').innerHTML=v?'<div class="row note-top"><strong>'+ico('PenLine',16)+'收藏笔记</strong><span id="note-state">仅保存在本机</span></div><textarea id="note" rows="2" maxlength="1200" placeholder="为什么收藏？记下之后想试的功能…">'+e(v.note||'')+'</textarea>':''
  $('#notes').hidden=!v
 }
+function updateDescription(){
+ const text=summary(detail)
+ if(!showOriginal)$('#project-text').textContent=text
+ $('#show-source').hidden=!detail.raw||detail.raw===text
+}
 function about(there){
  const r=detail
  $('#project-stats').innerHTML=stats(r,false)+(r.license&&r.license!=='NOASSERTION'?'<span class="license">'+e(r.license)+'</span>':'')
  $('#project-actions').innerHTML=panelActions(r)
  $('#topics').innerHTML=(r.topics||[]).slice(0,6).map(t=>'<button '+act('topic',t)+'>'+e(t)+'</button>').join('')
- if(there&&!showOriginal)$('#project-text').textContent=summary(r)
- $('#show-source').hidden=!r.raw||r.raw===summary(r)
+ if(there)updateDescription()
+ else $('#show-source').hidden=!r.raw||r.raw===summary(r)
 }
 let showOriginal=false,readyBlocks=null
 async function showProject(r,retry=false){
@@ -1554,9 +1762,8 @@ async function showProject(r,retry=false){
  if(!panel.open)panel.showModal()
  watchImages(panel);warmNext(g)
  if(randomMode||followingList)refreshStatus()
- panel.scrollTop=0;$('.panelbody').scrollTop=0
- if(pref.keepHistory)persist('view',{row:{...r,translation:r.translation||transCache.get(r.raw)}})
- if(needTranslation(r))translate(r.raw,$('#project-text'),3,readmeLiterals(r.raw,[],r)).then(v=>{if(g===previewGen){detail.translation=v;about(true)}})
+ if(pref.keepHistory)persist('view',{row:{...r,translation:r.translation||cachedSummary(r)}})
+ if(needTranslation(r))translate(r.raw,$('#project-text'),3,readmeLiterals(r.raw,[],r)).then(v=>{if(g===previewGen){detail.translation=v;updateDescription()}})
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
   if(current()&&r.raw)showReadme([],'loading')
@@ -1564,9 +1771,12 @@ async function showProject(r,retry=false){
  try{
   const info=await readProject(r,current,false,retry)
   if(!current()||!info)return
-  for(const k of ['stars','forks','site','license','topics'])if(info[k]||info[k]===0)detail[k]=info[k]
-  if(!detail.raw&&info.raw)detail.raw=info.raw
-  about(true)
+  let changed=false
+  for(const k of ['stars','forks','site','license','topics']){
+   if((info[k]||info[k]===0)&&info[k]!==detail[k]){detail[k]=info[k];changed=true}
+  }
+  if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true}
+  if(changed)about(true)
   if(studyBlocks.length&&($('#lookup')||playing||!window.getSelection()?.isCollapsed)){
    readyBlocks=info.blocks
    const notice=$('#preview .read-tip')
@@ -1583,7 +1793,7 @@ async function toggleSave(id){
  const r=record(id)
  if(!r)return
  const v=saved(id)
- const row={...r,translation:r.translation||transCache.get(r.raw)}
+ const row={...r,translation:r.translation||cachedSummary(r)}
  if(!await persist(v?'unsave':'save',{row}))return
  toast(v?'已取消收藏':'已存入收藏夹')
  if(panel.open&&detail.id===id){about();notes()}
@@ -1751,14 +1961,16 @@ document.addEventListener('keydown',ev=>{
 window.addEventListener('scroll',()=>{$('.totop').hidden=scrollY<420;closeMenu()},{passive:true})
 window.addEventListener('resize',closeMenu)
 window.addEventListener('pagehide',()=>{
+ viewBatch?.flush()
  if(notePending)fetch('/api/library',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'note',...notePending}),keepalive:true})
 })
 document.addEventListener('visibilitychange',async()=>{
+ if(document.hidden)viewBatch?.flush()
  if(!document.hidden&&db){
   try{
    await saveQueue
    lib=await api('library')
-   if(!panel.open){if(page==='home')rollover();if(page!=='search')redraw()}
+   if(!panel.open){if(page==='home')rollover();if(page==='words')renderWords(false,true);else if(page!=='search')redraw()}
   }catch{toast('本地服务已休眠，请双击桌面图标重新打开')}
  }
 })

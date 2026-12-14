@@ -428,6 +428,10 @@ nav{gap:clamp(18px,2vw,29px)}
 .word-tabs{gap:24px}
 .word-tabs .tab{font-size:15px}
 .study-list{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Keep long lists scrollable while the browser skips off-screen card contents. */
+.card,.word-card{content-visibility:auto;contain-intrinsic-block-size:auto 150px}
+.list .card{contain-intrinsic-block-size:auto 48px}
+.word-card{contain-intrinsic-block-size:auto 230px}
 .word-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:13px}
 .word-line{gap:9px;flex-wrap:wrap}
 .word-line h2{font-size:22px;letter-spacing:-.6px;line-height:1.3}
