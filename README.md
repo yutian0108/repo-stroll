@@ -31,7 +31,9 @@ A Windows app for exploring public GitHub projects and learning English from the
 
 ## Windows 使用
 
-如果拿到 Windows x64 便携包，先完整解压，再双击 **逛逛GitHub.exe**。请保留同目录的 `_internal` 文件夹。程序会启动仅监听本机回环地址的服务，用 Edge、Chrome 或默认浏览器显示界面。
+直接使用请下载 **RepoStroll-Windows-x64.zip**。发行页的 “Source code” 压缩包供开发者使用。
+
+先完整解压便携包，再双击 **逛逛GitHub.exe**。请保留同目录的 `_internal` 文件夹。程序会启动仅监听本机回环地址的服务，用 Edge、Chrome 或默认浏览器显示界面。
 
 | 按键 | 操作 |
 |---|---|
