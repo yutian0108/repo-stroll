@@ -21,8 +21,11 @@ __pycache__/
 .env*
 .vscode/
 .idea/
+# 本机收藏、笔记、浏览足迹和手动导出的备份
 library.json
 previous.json
+逛逛GitHub-*.json
+
+# 本地密钥文件
 *.pem
 *.key
-逛逛GitHub-*.json
