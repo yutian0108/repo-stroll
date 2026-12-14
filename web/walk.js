@@ -197,6 +197,9 @@ function qualityPick(rows){
  for(let i=0;i<pool.length;i++)if((cursor-=weights[i])<=0)return pool[i].row
  return pool[0].row
 }
+// 随机浏览先轮换领域，再按当前分区筛选，最后由 qualityPick 在候选中加权抽取。
+// 预读和按 R 共用 plannedDraw，只有 appendTrail 才把项目记入已逛集合。
+// Q 回退后再次按 R 时，randomPick 会先沿已有路径前进。
 function nextDraw(scope){
  if(plannedDraw?.scope===scope&&!hiddenProject(plannedDraw.item)&&!dealtIDs.has(L(plannedDraw.item.id)))return plannedDraw.item
  const [bin]=remainingPool(scope,true)
