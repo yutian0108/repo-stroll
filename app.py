@@ -1,4 +1,8 @@
-"""逛逛 GitHub · Windows launcher and local, loopback-only reader."""
+"""桌面应用入口，启动仅监听本机回环地址的阅读服务。
+
+main 选择端口并打开浏览器，Handler.dispatch 分发页面、查词和项目请求。
+测试时指定 GUANG_HOME 可隔离收藏、笔记和足迹，--headless 可只启动服务。
+"""
 from __future__ import annotations
 import argparse, hashlib, json, mimetypes, os, re, subprocess, sys, tempfile, threading, time, webbrowser
 from pathlib import Path
