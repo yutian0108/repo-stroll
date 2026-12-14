@@ -42,6 +42,7 @@ function fieldBadge(g){
 }
 
 function initializeFields(list,first){
+ indexIntroductions(first)
  if(list?.length>=60)db.collection=list
  catalog=[...db.collection]
  restoreTrail()
@@ -470,13 +471,25 @@ async function translateProse(job){
  const result=(out+text.slice(offset)).trim()
  return (mixed?result.replace(/^[\s|·•:：—]+|[\s|·•:：—]+$/g,''):result)||text
 }
+// Only a matching repository and source string can reuse an offline introduction.
+const suppliedIntros=new Map()
+function indexIntroductions(fields){
+ suppliedIntros.clear()
+ for(const group of Object.values(fields||{}))for(const r of group.rows||[]){
+  if(r.id&&r.raw&&r.introZh)suppliedIntros.set(L(r.id),{raw:r.raw,zh:r.introZh})
+ }
+}
+function suppliedIntro(repo,raw){
+ const intro=repo.id&&suppliedIntros.get(L(repo.id))
+ return intro?.raw===raw?intro.zh:''
+}
 const descriptionText=r=>r.raw||r.desc||''
 function localizedDescription(r){
  const raw=descriptionText(r)
  if(!raw)return ''
  // Preserve hand-written introductions while repairing untranslated snapshots.
  if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&(r.tip||!hasEnglishProse(r.desc)))return r.desc
- const reviewed=curatedTranslation(raw)
+ const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
  if(reviewed)return reviewed
  if(r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
  return cachedSummary(r)||''
@@ -542,7 +555,7 @@ function localCache(name,table,limit){
 const previews=localCache('gg.reader.cache','previews',400)
 const translations=localCache('gg.translations.v1','sentences',3000)
 function forgetReadingCache(){
- quickReads.clear();previews.clear();translations.clear()
+ preparedRead=null;recentReaders.clear();quickReads.clear();transCache.clear();previews.clear();translations.clear()
 }
 function keepRead(id,info){
  const value={info,stored:Date.now()}
@@ -569,8 +582,11 @@ async function requestRead(id,valid,background){
  previewJobs.set(id,job)
  return job.promise
 }
+let lastOpen=-Infinity
 async function readProject(r,valid,background=false,retry=false){
- const id=r.id
+ const id=r.id,now=performance.now()
+ const rapid=!background&&!retry&&now-lastOpen<160
+ if(!background)lastOpen=now
  if(!retry){
   const cached=quickReads.get(id)||(pref.keepHistory?await Promise.race([previews.get(id),pause(75)]):null)
   if(cached?.info?.blocks?.length){
@@ -581,7 +597,7 @@ async function readProject(r,valid,background=false,retry=false){
   }
  }
  if(!valid())return
- if(!background&&(r.online||r.backup)&&!previewJobs.has(id))await pause(32)
+ if(rapid&&(r.online||r.backup)&&!previewJobs.has(id))await pause(32)
  return requestRead(id,valid,background)
 }
 let warmTimer,hoverTimer
@@ -591,12 +607,19 @@ function warmNext(gen){
   const valid=()=>gen===previewGen&&panel.open&&!document.hidden
   if(!valid())return
   const target=browse[pos+1]||(randomMode?nextDraw(walkScope()):null)
-  if(target)readProject(target,valid,true).then(info=>{
-   if(!info?.blocks||!valid()||readingMode==='en')return
-   const next=linesFrom(info.blocks).find(row=>row.english&&row.tag!=='h'&&!curatedTranslation(row.text))
-   if(next&&valid()&&!pendingText.length)translate(next.text,$('.panelbody'),0,readmeLiterals(next.text,next.literals,target))
+  if(!target)return
+  const anchor=$('.panelbody')
+  // The introduction can be ready while a slow README is still in flight.
+  if(!pref.english&&needTranslation(target))translateDescription(target,anchor,0)
+  readProject(target,valid,true).then(info=>{
+   if(!info?.blocks?.length||!valid()||recentReaders.get(target.id)?.blocks===info.blocks)return
+   const rows=linesFrom(info.blocks)
+   preparedRead={blocks:info.blocks,rows}
+   if(readingMode==='en')return
+   const next=rows.find(row=>row.english&&row.tag!=='h'&&!curatedTranslation(row.text)&&!suppliedIntro(target,row.text))
+   if(next&&valid())translate(next.text,anchor,0,readmeLiterals(next.text,next.literals,target))
   }).catch(()=>{})
- },280)
+ },190)
 }
 document.addEventListener('pointerover',event=>{
  const card=event.target.closest('.card')
@@ -658,6 +681,7 @@ function translate(text,element=null,priority=3,literals=[]){
  if(pending){
   pending.priority=Math.max(priority,pending.priority)
   pending.targets.add(element)
+  processText()
   return pending.result
  }
  let resolve
@@ -671,8 +695,17 @@ async function processText(){
  if(translating)return
  translating=true
  while(pendingText.length){
-  pendingText.sort((a,b)=>b.priority-a.priority)
-  const job=pendingText.shift(),{text}=job
+  // Don't run the cards behind the dialog ahead of the next project.
+  // A queued card can still be promoted if the user opens that exact item.
+  const foreground=job=>[...job.targets].some(el=>!el||el.isConnected&&panel.contains(el))
+  let index=-1
+  for(let i=pendingText.length-1;i>=0;i--){
+   const job=pendingText[i]
+   if(panel.open&&job.priority===1&&!foreground(job)&&[...job.targets].some(el=>el?.isConnected))continue
+   if(index<0||job.priority>=pendingText[index].priority)index=i
+  }
+  if(index<0)break
+  const [job]=pendingText.splice(index,1),{text}=job
   let out=text
   if([...job.targets].some(el=>!el||el.isConnected)){
    try{
@@ -738,10 +771,15 @@ const dictCache=new Map()
 const segments=new Intl.Segmenter('en',{granularity:'sentence'})
 let wordIndex=new Map()
 const wordSpans=new Map()
+// Keep the most recent reading surfaces, never a detached whole dialog.
+// setBook invalidates their highlighted words, even for edits in another window.
+const recentReaders=new Map()
+let preparedRead=null
 function setBook(items){
  words=items
  wordIndex=new Map(items.map(w=>[w.key,w]))
  wordSpans.clear()
+ recentReaders.clear()
 }
 function storedWords(){try{const data=JSON.parse(localStorage.getItem(wordStorage)||'[]');return Array.isArray(data)?data:[]}catch{return []}}
 function updateBook(items){
@@ -860,33 +898,48 @@ function controls(){
  '<div class="read-tip">'+(readingMode==='zh'?'切换到双语或原文，点词查看释义。':'点词查义，划选短语，点击喇叭听原句。')+'</div>'
 }
 function showReadme(blocks,missing=false){
- let rows=linesFrom(blocks||[])
- const raw=detail.raw||''
- if(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&hasEnglishProse(raw)){
+ const raw=detail.raw||'',id=detail.id
+ const saved=!missing&&blocks?.length&&recentReaders.get(id)
+ const reuse=!!saved&&saved.blocks===blocks&&saved.raw===raw&&saved.title===detail.title
+ let rows
+ if(reuse)rows=saved.rows
+ else if(preparedRead&&preparedRead.blocks===blocks){rows=preparedRead.rows;preparedRead=null}
+ else rows=linesFrom(blocks||[])
+ if(!reuse&&(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&hasEnglishProse(raw))){
   if(raw)rows=[{tag:'h',text:'项目简介',english:false},...linesFrom([['p',raw]]),...rows]
  }
- const holder=$('#preview')
+ let holder=$('#preview')
+ if(reuse){
+  holder.replaceWith(saved.holder)
+  holder=saved.holder
+  holder.querySelector('.from-book')?.classList.remove('from-book')
+ }
  if(!rows.length){
   holder.innerHTML='<div class="blank">暂无可预览的说明。'+external(url(detail)+'#readme','前往仓库查看 '+ico('ArrowUpRight',14))+'</div>';return
  }
  studyBlocks=rows
  $('#readme-focus').hidden=false
- $('#preview').dataset.fallback=String(missing||!blocks.length)
+ holder.dataset.fallback=String(missing||!blocks?.length)
  $('.panelbody').onscroll=evt=>{
   const card=$('#lookup')
   if(card&&Math.abs(evt.currentTarget.scrollTop-Number(card.dataset.top))>12)closeLookup()
  }
- drawText()
+ drawText(reuse)
+ if(!missing&&blocks?.length){
+  recentReaders.delete(id)
+  recentReaders.set(id,{rows,holder,blocks,raw,title:detail.title})
+  if(recentReaders.size>8)recentReaders.delete(recentReaders.keys().next().value)
+ }
 }
 async function translateRow(i,el){
  if(!el?.isConnected||!studyBlocks[i])return
- const row=studyBlocks[i],t=row.text
- let zh=row.zh||curatedTranslation(t)
+ const row=studyBlocks[i],t=row.text,gen=previewGen
+ let zh=row.zh||curatedTranslation(t)||suppliedIntro(detail,t)
  if(!zh&&t.length<24&&(/^([\w.-]+)$/.test(t)&&t.toLowerCase()===detail.id.split('/')[1].toLowerCase()))zh=t
  const literals=readmeLiterals(t,row.literals,detail)
  const requested=!zh
  if(requested)zh=await translate(t,el,2,literals)
- if(!el.isConnected||studyBlocks[i]!==row)return
+ if(gen!==previewGen||!el.isConnected||studyBlocks[i]!==row)return
  el.classList.remove('waiting')
  if(requested&&zh===t&&proseIn(t,literals)){
   el.hidden=false
@@ -909,20 +962,26 @@ function drawText(reuse=false){
   const heading=r.tag==='h'
   const read='<div data-line="'+i+'" class="pair'+(heading?' heading':'')+(!r.english?' native':'')+'">'
   if(!r.english)return read+'<div>'+e(r.text)+'</div></div>'
+  // Write known translations into the first layout, including return trips.
+  const hit=curatedTranslation(r.text)||suppliedIntro(detail,r.text)||
+   (transCache.size&&transCache.get(translationKey(r.text,readmeLiterals(r.text,r.literals,detail))))
+  if(hit)r.zh=hit
+  const chinese=hit?'<div class="zh-line" lang="zh-CN"'+(hit===r.text&&readingMode==='both'?' hidden':'')+'>'+e(hit)+'</div>':
+   '<div class="zh-line waiting" lang="zh-CN">翻译中…</div>'
   return read+'<div class="original-row"><div class="en-text" lang="en" tabindex="0">'+tokens(r.text)+'</div>'+icon('listen','Volume2','朗读原句',i,16,'listen')+'</div>'+
-  '<div class="zh-line waiting" lang="zh-CN">翻译中…</div></div>'
+  chinese+'</div>'
  }).join('')
  if(readingMode!=='en'){
-  zhWatch=new IntersectionObserver(entries=>entries.forEach(entry=>{
-   if(!entry.isIntersecting)return
+  zhWatch=new IntersectionObserver((entries,observer)=>entries.forEach(entry=>{
+   if(observer!==zhWatch||!entry.isIntersecting||!entry.target.isConnected)return
    const el=entry.target
-   zhWatch.unobserve(el)
+   observer.unobserve(el)
    translateRow(+el.dataset.line,el.querySelector('.zh-line'))
   }),{root:$('.panelbody'),rootMargin:'130px'})
   for(const el of holder.querySelectorAll('.pair:not(.native)')){
    const row=studyBlocks[+el.dataset.line]
-   if(reuse&&row.zh)el.querySelector('.zh-line').hidden=row.zh===row.text&&readingMode==='both'
-   else zhWatch.observe(el)
+   if(!row.zh)zhWatch.observe(el)
+   else if(reuse)el.querySelector('.zh-line').hidden=row.zh===row.text&&readingMode==='both'
   }
  }
 }
@@ -934,7 +993,11 @@ function closeLookup(){
  looked=null
 }
 function cleanupReader(){
- closeLookup();stopAudio();zhWatch?.disconnect()
+ closeLookup()
+ if(playing||utterance)stopAudio()
+ zhWatch?.disconnect();zhWatch=null
+ // A cached preview must not retain the old dialog, notes or action buttons.
+ $('#preview')?.remove()
  studyBlocks=[]
  panel.classList.remove('reading')
 }
@@ -1429,15 +1492,31 @@ function randomBack(){
  if(!trail.items.length){toast('还没有随机记录，按 R 开始逛');return}
  walkTo(trail.cursor)
 }
-function remainingPool(scope=walkScope()){
- const old=new Set([...lib.history,...lib.saved].map(x=>L(x.id)))
- const groups=scope?[scope]:diverse
- const candidates=groups.map(g=>{
-  const items=allFor(g).filter(r=>!dealtIDs.has(L(r.id)))
-  return {g,items,unseen:items.filter(r=>!old.has(L(r.id)))}
- }).filter(x=>x.items.length)
- const fresh=candidates.some(b=>b.unseen.length)
- return candidates.filter(b=>!fresh||b.unseen.length).map(b=>({group:b.g,rows:fresh?b.unseen:b.items}))
+// An unseen candidate in the least recently visited field wins. Shuffle
+// only the tied (never visited) fields. Most draws need to scan just one.
+function remainingPool(scope=walkScope(),firstOnly=false){
+ const old=new Set(lib.history.map(r=>L(r.id)))
+ for(const r of lib.saved)old.add(L(r.id))
+ let groups=scope?[scope]:diverse
+ if(firstOnly&&!scope){
+  const recent=trail.recent.filter(g=>diverse.includes(g))
+  groups=shuffled(diverse.filter(g=>!recent.includes(g))).concat(recent)
+ }
+ const fresh=[],fallback=[]
+ for(const group of groups){
+  const rows=[],unseen=[]
+  for(const r of allFor(group)){
+   const id=L(r.id)
+   if(dealtIDs.has(id))continue
+   if(!old.has(id))unseen.push(r)
+   else rows.push(r)
+  }
+  if(unseen.length){
+   fresh.push({group,rows:unseen})
+   if(firstOnly)return fresh
+  }else if(rows.length&&(!firstOnly||!fallback.length))fallback.push({group,rows})
+ }
+ return fresh.length?fresh:fallback
 }
 // Score projects only within the next eligible field. Missing metadata is
 // neutral. Stars and forks have diminishing returns so small tools can win.
@@ -1492,12 +1571,8 @@ function qualityPick(rows){
 }
 function nextDraw(scope){
  if(plannedDraw?.scope===scope&&!dealtIDs.has(L(plannedDraw.item.id)))return plannedDraw.item
- const bins=remainingPool(scope)
- if(!bins.length)return null
- const recent=trail.recent
- const min=Math.min(...bins.map(b=>recent.indexOf(b.group)))
- const options=bins.filter(b=>recent.indexOf(b.group)===min)
- const bin=options[Math.floor(Math.random()*options.length)]
+ const [bin]=remainingPool(scope,true)
+ if(!bin)return null
  const focused=zone?.name===scope&&zone.focus?bin.rows.filter(zone.focus):[]
  const choices=focused.length?focused:bin.rows
  const item=qualityPick(choices)
@@ -2283,7 +2358,7 @@ async function showProject(r,retry=false){
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
   if(current()&&r.raw)showReadme([],'loading')
- },155)
+ },85)
  try{
   const info=await readProject(r,current,false,retry)
   if(!current()||!info)return
@@ -2438,6 +2513,7 @@ document.addEventListener('click',ev=>{
 panel.addEventListener('close',async()=>{
  if(panel.open)return
  stream.waiting='';followingList=false;cleanupReader();++previewGen
+ processText()
  await flushNote()
  if(panel.open)return
  detail=null;randomMode=false
