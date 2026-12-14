@@ -1182,6 +1182,24 @@ function studyAction(a,v,btn){
 }
 ;
 'use strict'
+// Only the visible label changes. Keep the GitHub topic slug for searches.
+const topicNames={
+ 'coding-font':'编程字体','font':'字体','fonts':'字体','ligature':'连字','ligatures':'连字','monospace':'等宽','monospace-font':'等宽字体','opentype':'OpenType 字体格式','typography':'字体排印','variable-font':'可变字体','nerd-fonts':'Nerd Fonts 图标',
+ 'art':'艺术','digital-art':'数字艺术','generative-art':'生成艺术','creative-coding':'创意编程','pixel-art':'像素艺术','drawing':'绘画','draw':'绘图','graphics-editor':'图形编辑器','image-processing':'图像处理','image-manipulation':'图像编辑','photography':'摄影','photo-editor':'照片编辑器','photo-editing':'照片编辑','image':'图像','video':'视频','video-editor':'视频编辑器','audio':'音频','music':'音乐','music-notation':'乐谱记谱','sheet-music':'乐谱','music-composition':'音乐创作','animation':'动画','graphic-design':'平面设计','design-tools':'设计工具','design-systems':'设计系统','ui-design':'界面设计','icons':'图标','icon-pack':'图标包','vector-graphics':'矢量图形','illustration':'插画',
+ 'game':'游戏','games':'游戏','gamedev':'游戏开发','game-development':'游戏开发','open-source-game':'开源游戏','browser-game':'网页游戏','multiplayer':'多人游戏','sprites':'精灵图','game-engine':'游戏引擎',
+ 'learning':'学习','language-learning':'语言学习','education':'教育','book':'书籍','ebook':'电子书','ebook-reader':'电子书阅读器','productivity':'效率工具','time-tracking':'时间记录','time-tracker':'时间记录工具','note-taking':'笔记','map':'地图','maps':'地图','mapping':'制图','gis':'地理信息系统','geospatial':'地理空间','astronomy':'天文','visualization':'可视化','data-visualization':'数据可视化','data-science':'数据科学',
+ 'open-source':'开源','cross-platform':'跨平台','self-hosted':'可自行部署','developer-tools':'开发工具','developer-experience':'开发体验','cli':'命令行工具','command-line':'命令行','frontend':'前端','backend':'后端','dashboard':'仪表盘','awesome-list':'精选资源','documentation':'文档','tutorial':'教程','artificial-intelligence':'人工智能','machine-learning':'机器学习','deep-learning':'深度学习','computer-vision':'计算机视觉','large-language-models':'大语言模型','llm':'大语言模型','text-to-image':'文生图','image-generation':'图像生成','agent-skills':'智能体技能'
+}
+function topicLabel(topic){
+ const slug=topic.toLowerCase()
+ if(Object.hasOwn(topicNames,slug))return topicNames[slug]
+ const term=slug.replaceAll('-',' ')
+ if(Object.hasOwn(tech,term)){
+  const short=tech[term].split(/[，；。]/,1)[0]
+  if(short.length<=9)return short
+ }
+ return topic
+}
 // Extra glosses take precedence over a general dictionary when reading project pages.
 Object.assign(tech,{
  'monospace':'等宽的。等宽字体中的拉丁字符通常占用相同宽度。','monospace font':'等宽字体','ligature':'连字，将相邻字符组合成一个字形。','ligatures':'连字，例如把 -> 显示成一个箭头形的字形。','glyph':'字形','glyphs':'字形','fine-grained':'细粒度的，可以精细控制的','font weight':'字重，字体笔画的粗细','terminal':'终端，在这里指使用命令行的窗口。',
@@ -2225,11 +2243,18 @@ async function loadDescription(){
  if(result!==source&&hasHan(result))r.translation=result
  updateDescription()
 }
+function renderTopics(){
+ $('#topics').innerHTML=(detail.topics||[]).slice(0,6).map(t=>{
+  const name=topicLabel(t),label=showOriginal?t:name
+  const hint=name===t?t:name+' · '+t
+  return '<button '+act('topic',t)+' title="'+e(hint)+'">'+e(label)+'</button>'
+ }).join('')
+}
 function about(){
  const r=detail
  $('#project-stats').innerHTML=stats(r,false)+(r.license&&r.license!=='NOASSERTION'?'<span class="license">'+e(r.license)+'</span>':'')
  $('#project-actions').innerHTML=panelActions(r)
- $('#topics').innerHTML=(r.topics||[]).slice(0,6).map(t=>'<button '+act('topic',t)+'>'+e(t)+'</button>').join('')
+ renderTopics()
  updateDescription()
 }
 let showOriginal=false,summaryPending=false,readyBlocks=null
@@ -2370,7 +2395,7 @@ function onAction(a,v,btn){
  case 'show-all':prefs({unread:false});redraw(true);break
  case 'original':
   showOriginal=!showOriginal&&!!localizedDescription(detail)
-  updateDescription();loadDescription()
+  renderTopics();updateDescription();loadDescription()
   break
  case 'menu':showMenu(btn,v);break
  case 'option':choose(v);break
