@@ -381,25 +381,29 @@ async function keepRead(id,info){
  }catch{}
 }
 async function requestRead(id,valid,background){
- if(previewJobs.has(id))return previewJobs.get(id)
- while(previewJobs.size>=2){
-  if(background||!valid())return
-  await Promise.race([...previewJobs.values()].map(job=>job.catch(()=>null)))
-  if(previewJobs.has(id))return previewJobs.get(id)
- }
  if(!valid())return
- const job=api('preview?id='+encodeURIComponent(id),null,20000).then(info=>{
-  if(info?.blocks)keepRead(id,info)
+ const active=previewJobs.get(id)
+ if(active){if(!background)active.background=false;return active.promise}
+ // A slow hover or skipped project must not hold up the item on screen.
+ if(previewJobs.size>=2){
+  if(background)return
+  const [oldId,old]=[...previewJobs].find(([,job])=>job.background)||previewJobs.entries().next().value
+  previewJobs.delete(oldId)
+  old.controller.abort()
+ }
+ const job={controller:new AbortController(),background}
+ job.promise=api('preview?id='+encodeURIComponent(id),null,15500,job.controller.signal).then(info=>{
+  if(info?.blocks?.length)keepRead(id,info)
   return info
- }).finally(()=>previewJobs.delete(id))
+ }).finally(()=>{if(previewJobs.get(id)===job)previewJobs.delete(id)})
  previewJobs.set(id,job)
- return job
+ return job.promise
 }
 async function readProject(r,valid,background=false,retry=false){
  const id=r.id
  if(!retry){
-  const cached=quickReads.get(id)||(pref.keepHistory?await diskRead(id):null)
-  if(cached){
+  const cached=quickReads.get(id)||(pref.keepHistory?await Promise.race([diskRead(id),pause(75)]):null)
+  if(cached?.info?.blocks?.length){
    quickReads.set(id,cached)
    if(quickReads.size>120)quickReads.delete(quickReads.keys().next().value)
    if(Date.now()-cached.stored>86400000&&valid())requestRead(id,valid,true).catch(()=>{})
@@ -407,7 +411,7 @@ async function readProject(r,valid,background=false,retry=false){
   }
  }
  if(!valid())return
- if(!background&&(r.online||r.backup)&&!previewJobs.has(id))await pause(100)
+ if(!background&&(r.online||r.backup)&&!previewJobs.has(id))await pause(85)
  return requestRead(id,valid,background)
 }
 let warmTimer,hoverTimer
@@ -417,8 +421,12 @@ function warmNext(gen){
   const valid=()=>gen===previewGen&&panel.open&&!document.hidden
   if(!valid())return
   const target=browse[pos+1]||(randomMode?nextDraw(walkScope()):null)
-  if(target)readProject(target,valid,true).catch(()=>{})
- },450)
+  if(target)readProject(target,valid,true).then(info=>{
+   if(!info?.blocks||!valid()||readingMode==='en')return
+   const next=linesFrom(info.blocks).find(row=>row.english&&row.tag!=='h'&&!curatedTranslation(row.text))
+   if(next&&valid()&&!pendingText.length)translate(next.text,$('.panelbody'),0,next.literals)
+  }).catch(()=>{})
+ },280)
 }
 document.addEventListener('pointerover',event=>{
  const card=event.target.closest('.card')
@@ -428,12 +436,13 @@ document.addEventListener('pointerover',event=>{
   const valid=()=>card.isConnected&&card.matches(':hover')&&!panel.open&&!document.hidden
   const r=shown.find(r=>r.id===card.dataset.v)
   if(valid()&&r&&!previewJobs.size)readProject(r,valid,true).catch(()=>{})
- },380)
+ },230)
 })
 // One translation is enough to saturate the local model. Discard work for detached panels.
 const pendingText=[]
 let translating=false
-function translate(text,element=null,priority=3){
+function translate(text,element=null,priority=3,literals=[]){
+ if(curatedTranslation(text))return Promise.resolve(curatedTranslation(text))
  if(transCache.has(text))return Promise.resolve(transCache.get(text))
  const pending=transPending.get(text)
  if(pending){
@@ -443,7 +452,7 @@ function translate(text,element=null,priority=3){
  }
  let resolve
  const result=new Promise(done=>resolve=done)
- const job={text,result,resolve,priority,targets:[element]}
+ const job={text,result,resolve,priority,targets:[element],literals}
  transPending.set(text,job);pendingText.push(job)
  processText()
  return result
@@ -457,7 +466,7 @@ async function processText(){
   let out=text
   if(job.targets.some(el=>!el||el.isConnected)){
    try{
-    const data=await api('translate',{text},45000)
+    const data=await api('translate',{text,literals:job.literals},18000)
     out=data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
     transCache.set(text,out)
     if(transCache.size>1800)transCache.delete(transCache.keys().next().value)
@@ -585,14 +594,15 @@ function sentenceParts(t){
 }
 function linesFrom(blocks){
  const out=[]
- for(const [tag,txt] of blocks){
+ for(const [tag,txt,inline=[]] of blocks){
   const t=txt.replace(/\s+([,.:;!?])/g,'$1').replace(/\s+/g,' ').trim()
   if(!t||/[•·|]/.test(t)&&(t.split(/[•·|]/).length>=4)||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
   const hasEnglish=/[a-z]{3}/i.test(t)&&(!/[一-鿿]/.test(t)||t.replace(/[^a-z]/ig,'').length>50)
-  if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish})
+  const literals=inline.filter(s=>s.length<=200).slice(0,48)
+  if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish,literals})
   else for(const s of sentenceParts(t)){
    if(s.length<2)continue
-   out.push({tag,text:s,english:/[A-Za-z]{2}/.test(s)&&!/[一-鿿]/.test(s)})
+   out.push({tag,text:s,english:/[A-Za-z]{2}/.test(s)&&!/[一-鿿]/.test(s),literals:literals.filter(v=>s.includes(v))})
   }
  }
  return out
@@ -631,16 +641,16 @@ function showReadme(blocks,missing=false){
  drawText()
 }
 async function translateRow(i,el){
+ if(!el?.isConnected||!studyBlocks[i])return
  const row=studyBlocks[i],t=row.text
- if(row.zh){el.textContent=row.zh;return}
- let zh=curatedTranslation(t)
+ let zh=row.zh||curatedTranslation(t)
  if(!zh&&t.length<24&&(/^([\w.-]+)$/.test(t)&&t.toLowerCase()===detail.id.split('/')[1].toLowerCase()))zh=t
- if(!zh)zh=await translate(t,el,2)
+ if(!zh)zh=await translate(t,el,2,row.literals)
  if(!el.isConnected)return
  row.zh=zh
+ el.classList.remove('waiting')
  if(zh===t&&readingMode==='both'){el.hidden=true;return}
  el.textContent=zh
- el.classList.remove('waiting')
 }
 function drawText(){
  const holder=$('#preview'),hasEn=studyBlocks.some(r=>r.english)
@@ -911,39 +921,57 @@ function linkedPhrase(s,term){
  if(!chunk)return ''
  return '<button class="chunk" '+act('phrase',chunk)+'>'+ico('BookOpenText',14)+'搭配 · '+e(chunk)+ico('ChevronRight',14)+'</button>'
 }
-const handTranslations=[
- ['Penpot’s key strength lies in','Penpot 的主要优势在于，你可以完全掌控自己的设计基础设施。'],
- ['Built on open source and designed for self-hosting','Penpot 以开源软件为基础，支持自行部署。团队可以完全掌控设计环境，满足严格的合规与治理要求。'],
- ['Whether used in the browser or deployed on your own servers','不论是在浏览器里使用，还是部署到自己的服务器上，Penpot 都支持 SVG、CSS、HTML 和 JSON 等开放标准。'],
- ['Real-time collaboration strengthens this foundation','实时协作进一步巩固了这一基础。完善的协作功能让团队在扩大规模时，也能让设计更贴近最终产品。'],
- ['Additionally, developers feel at home using Penpot','此外，开发者用起 Penpot 也很顺手。设计以代码呈现，可以直接转化为实现，加快产品交付。'],
- ['Sketch diagrams, wireframes or whatever you like','你可以在 excalidraw.com 上随意画图表、线框图，也可以用 React 组件把编辑器嵌入自己的应用。'],
- ['Krita is used by comic book artists','漫画家、插画师、概念设计师、数字绘景师、纹理画师以及数字特效从业者都在用 Krita。'],
- ['Godot Engine is a feature-packed','Godot 是一款功能丰富的跨平台游戏引擎，在同一个界面中就能制作二维和三维游戏。'],
- ['It provides a comprehensive set of common tools','它提供了齐全的常用工具，让用户能专注于制作游戏，省去重复造轮子的工夫。'],
- ['Games can be exported with one click','游戏可以一键导出到多种平台，包括主流桌面系统、移动系统、网页和游戏主机。'],
- ['Godot is completely free and open source','Godot 完全免费，采用宽松的 MIT 许可证开源。'],
- ['No strings attached, no royalties','没有附加条件，也不收取版税。'],
- ["The users' games are theirs","游戏完全属于创作者，连引擎代码也包含在内。"],
- ['This repo contains the source code for the computer version of Anki','这个仓库存放着 Anki 电脑版的源代码。'],
- ['Anki is a spaced repetition program','Anki 是一款利用间隔重复帮助记忆的软件。'],
- ['Blender is the free and open source 3D creation suite','Blender 是一套免费、开源的三维创作软件。'],
- ['It supports the entirety of the 3D pipeline','它覆盖三维制作的完整流程，包括建模、绑定、动画、模拟、渲染、合成、运动跟踪和视频剪辑。'],
- ['LocalSend is a free, open-source app','LocalSend 是一款免费开源的应用，无需连接互联网，就能通过局域网与附近的设备安全分享文件和消息。'],
- ['Fastfetch is a neofetch','Fastfetch 和 Neofetch 类似，可以读取系统信息并以美观的方式展示。'],
- ['It is written mainly in C, with a focus','它主要用 C 语言编写，侧重性能和可定制性。'],
- ['Lucide is an open-source icon library','Lucide 是一个开源图标库，提供超过 1600 个矢量文件，可用于数字产品和印刷等场景。'],
- ['Each icon is designed on a 24x24 grid','每个图标都在 24 × 24 的网格上设计，描边宽度为 2 像素。'],
- ['tldraw provides a feature-complete','tldraw 提供了一个功能完备的无限画布引擎，可以作为各类画布应用的基础。'],
- ['Create custom shapes, tools, bindings','你可以定制形状、工具、绑定关系和界面组件，打造独特的使用体验。'],
- ['Aseprite is a program to create animated sprites','Aseprite 是一款用来制作精灵动画的软件。']
-]
-function curatedTranslation(t){
- if(reviewed.has(t))return reviewed.get(t)
- const found=handTranslations.find(([begin])=>t.startsWith(begin))
- if(found)reviewed.set(t,found[1])
- return found?.[1]
-}
+// Only reuse a reviewed sentence when the whole original matches.
+for(const [en,zh] of [
+ ["Penpot’s key strength lies in giving you full ownership of your design infrastructure.","Penpot 的主要优势在于，你可以完全掌控自己的设计基础设施。"],
+ ["Built on open source and designed for self-hosting, it puts teams in complete control of their design environment supporting strict compliance and governance requirements.","Penpot 以开源软件为基础，支持自行部署。团队可以完全掌控设计环境，满足严格的合规与治理要求。"],
+ ["Whether used in the browser or deployed on your own servers, Penpot works with open standards like SVG, CSS, HTML, and JSON.","不论是在浏览器里使用，还是部署到自己的服务器上，Penpot 都支持 SVG、CSS、HTML 和 JSON 等开放标准。"],
+ ["Real-time collaboration strengthens this foundation, helping teams scale and bring design closer to the product through top-tier capabilities.","实时协作进一步巩固了这一基础。完善的协作功能让团队在扩大规模时，也能让设计更贴近最终产品。"],
+ ["Additionally, developers feel at home using Penpot, because design is expressed as code, enabling a direct translation and shipping products faster.","此外，开发者用起 Penpot 也很顺手。设计以代码呈现，可以直接转化为实现，加快产品交付。"],
+ ["Sketch diagrams, wireframes or whatever you like at excalidraw.com, or embed the editor in your own app with the @excalidraw/excalidraw React component.","你可以在 excalidraw.com 随手画图表、线框图或任何想画的东西，也可以用 @excalidraw/excalidraw 这个 React 组件把编辑器嵌入自己的应用。"],
+ ["Krita is used by comic book artists, illustrators, concept artists, matte and texture painters and in the digital VFX industry.","漫画家、插画师、概念设计师、数字绘景师、纹理画师以及数字特效从业者都在用 Krita。"],
+ ["Godot Engine is a feature-packed, cross-platform game engine to create 2D and 3D games from a unified interface.","Godot 是一款功能丰富的跨平台游戏引擎，在同一个界面中就能制作二维和三维游戏。"],
+ ["It provides a comprehensive set of common tools, so that users can focus on making games without having to reinvent the wheel.","它提供了齐全的常用工具，让用户能专注于制作游戏，省去重复造轮子的工夫。"],
+ ["Games can be exported with one click to a number of platforms, including the major desktop platforms (Linux, macOS, Windows), mobile platforms (Android, iOS), as well as Web-based platforms and consoles.","游戏可以一键导出到多个平台，包括 Linux、macOS、Windows 等桌面系统，Android、iOS 等移动系统，以及网页和游戏主机。"],
+ ["Godot is completely free and open source under the very permissive MIT license.","Godot 完全免费，采用宽松的 MIT 许可证开源。"],
+ ["No strings attached, no royalties, nothing.","没有附加条件，也不收取版税。"],
+ ["The users' games are theirs, down to the last line of engine code.","游戏完全属于创作者，连引擎代码也包含在内。"],
+ ["This repo contains the source code for the computer version of Anki.","这个仓库存放着 Anki 电脑版的源代码。"],
+ ["Anki is a spaced repetition program.","Anki 是一款利用间隔重复帮助记忆的软件。"],
+ ["Blender is the free and open source 3D creation suite.","Blender 是一套免费、开源的三维创作软件。"],
+ ["It supports the entirety of the 3D pipeline—modeling, rigging, animation, simulation, rendering, compositing, motion tracking and video editing.","它覆盖三维制作的完整流程，包括建模、绑定、动画、模拟、渲染、合成、运动跟踪和视频剪辑。"],
+ ["LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.","LocalSend 是一款免费开源的应用，无需连接互联网，就能通过局域网与附近的设备安全分享文件和消息。"],
+ ["Fastfetch is a neofetch -like tool for fetching system information and displaying it in a visually appealing way.","Fastfetch 和 Neofetch 类似，可以读取系统信息并以美观的方式展示。"],
+ ["It is written mainly in C, with a focus on performance and customizability.","它主要用 C 语言编写，侧重性能和可定制性。"],
+ ["Lucide is an open-source icon library that provides 1600+ vector (svg) files for displaying icons and symbols in digital and non-digital projects.","Lucide 是一个开源图标库，提供超过 1600 个矢量文件，可用于数字产品和印刷等场景。"],
+ ["Each icon is designed on a 24x24 grid with a 2px stroke.","每个图标都在 24 × 24 的网格上设计，描边宽度为 2 像素。"],
+ ["tldraw provides a feature-complete infinite canvas engine designed to be the foundation for any canvas app.","tldraw 提供了一个功能完备的无限画布引擎，可以作为各类画布应用的基础。"],
+ ["Create custom shapes, tools, bindings and UI components for a custom experience.","你可以定制形状、工具、绑定关系和界面组件，打造独特的使用体验。"],
+ ["Aseprite is a program to create animated sprites.","Aseprite 是一款用来制作精灵动画的软件。"],
+ ["Apache ECharts is a free, powerful charting and visualization library offering easy ways to add intuitive, interactive, and highly customizable charts to your commercial products.","Apache ECharts 是一个免费、功能强大的图表与可视化库。用它可以轻松为商业产品添加直观、可交互且高度可定制的图表。"],
+ ["It is written in pure JavaScript and based on zrender, which is a whole new lightweight canvas library.","它完全用 JavaScript 编写，底层采用了全新的轻量级 Canvas 绘图库 zrender。"],
+ ["OBS Studio is software designed for capturing, compositing, encoding, recording, and streaming video content, efficiently.","OBS Studio 可以高效地采集、合成、编码、录制视频，并进行直播推流。"],
+ ["It's distributed under the GNU General Public License v2 (or any later version) - see the accompanying COPYING file for more details.","本软件按 GNU 通用公共许可证第 2 版或更高版本分发，详情见随附的 COPYING 文件。"],
+ ["MapLibre GL JS is an open-source library for publishing maps on your websites or webview based apps.","MapLibre GL JS 是一个开源地图库，可以在网站或基于 WebView 的应用中展示地图。"],
+ ["Fast displaying of maps is possible thanks to GPU-accelerated vector tile rendering.","借助 GPU 加速渲染矢量瓦片，地图可以快速显示。"],
+ ["It originated as an open-source fork of mapbox-gl-js, before their switch to a non-OSS license in December 2020.","它最初是 mapbox-gl-js 的开源分支。后来，mapbox-gl-js 在 2020 年 12 月改用了非开源许可证。"],
+ ["An open source multi-tool for exploring and publishing data","一款用于探索和发布数据的开源多功能工具"],
+ ["Datasette is a tool for exploring and publishing data.","Datasette 是一款探索和发布数据的工具。"],
+ ["It helps people take data of any shape or size and publish that as an interactive, explorable website and accompanying API.","不论数据的结构和规模如何，它都能帮你把数据发布成交互式网站，供人浏览和探索，同时提供相应的 API。"],
+ ["We're currently working on Audacity 4, which means an entirely new UI and also refactorings aplenty.","我们正在开发 Audacity 4，除了全新的用户界面，还会对大量代码进行重构。"],
+ ["As such, the master branch is currently not particularly friendly to new contributors.","因此，想首次参与贡献的人目前可能不太容易上手 master 分支的代码。"],
+ ["The aim of the project is to create an easy-to-use, lightweight, cross-browser, general-purpose 3D library.","这个项目的目标是打造一个轻量、易用、兼容多种浏览器的通用 3D 库。"],
+ ["The current builds only include WebGL and WebGPU renderers but SVG and CSS3D renderers are also available as addons.","当前构建版本只内置 WebGL 和 WebGPU 渲染器。SVG 和 CSS3D 渲染器可以通过扩展组件添加。"],
+ ["Generate diagrams from Markdown-like text.","用类似 Markdown 的文本生成图表。"],
+ ["You may choose one of the following methods:","可以任选以下一种方法。"],
+ ["The Excalidraw editor (npm package) supports:","Excalidraw 编辑器的 npm 包支持以下功能。"],
+ ["Mermaid v13 is a rewrite of Mermaid, and the code in this repository has a new layout.","Mermaid v13 是重写后的版本，仓库里的代码也重新组织过了。"],
+ ["Files that older forks, branches and pull requests touch have moved.","旧的派生仓库、分支和合并请求所涉及的文件已经移动了位置。"],
+ ["Pull requests still go to develop.","合并请求仍然提交到 develop 分支。"],
+ ["Precompiled packages for stable releases are available for Windows, macOS and Linux on the latest releases page.","在最新发布页上，可以下载适用于 Windows、macOS 和 Linux 的稳定版预编译软件包。"],
+ ["On most Linux distributions, FreeCAD is also directly installable from the software center application.","在大多数 Linux 发行版上，也可以从软件中心直接安装 FreeCAD。"]
+])reviewed.set(en,zh)
+function curatedTranslation(t){return reviewed.get(t)}
 ;
 'use strict'
 // Back and forward follow the same path. The set of drawings survives cache eviction.
@@ -1105,8 +1133,9 @@ function toast(msg){
  if(!t.isConnected){t.setAttribute('role','status');root.append(t)}
  t.textContent=msg;t.hidden=false;clearTimeout(t.timer);t.timer=setTimeout(()=>t.hidden=true,2400)
 }
-async function api(path,body,ms=26000){
- const opts={signal:AbortSignal.timeout(ms)}
+async function api(path,body,ms=26000,signal=null){
+ const deadline=AbortSignal.timeout(ms)
+ const opts={signal:signal?AbortSignal.any([deadline,signal]):deadline}
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  const r=await fetch('/api/'+path,opts),v=await r.json()
  if(!r.ok)throw new Error(v.error||'network')
@@ -1497,7 +1526,7 @@ async function showProject(r,retry=false){
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
   if(current()&&r.raw)showReadme([],'loading')
- },220)
+ },155)
  try{
   const info=await readProject(r,current,false,retry)
   if(!current()||!info)return
