@@ -1,4 +1,8 @@
-"""Read public GitHub metadata. All external URLs are built here."""
+"""从 GitHub 获取公开仓库资料，整理成发现页和搜索结果使用的项目条目。
+
+feed 从趋势页读取日榜、周榜、月榜和中文榜。近期新星与主动搜索使用
+仓库搜索接口。排查列表缺项时，先根据来源检查 parse_trending 或 parse_search。
+"""
 from __future__ import annotations
 import datetime as dt
 import json, re, time, urllib.parse as url
