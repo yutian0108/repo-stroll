@@ -32,7 +32,7 @@ function repoIndex(){
  return byId
 }
 function fieldBadge(g){
- const item=fields[g]
+ const item=Object.hasOwn(fields,g)?fields[g]:zone?.name===g?[zone.symbol,zone.color]:null
  if(!item)return '<span class="meta-end">'+e(g)+'</span>'
  return '<span class="meta-end field-badge" style="--accent:'+item[1]+'">'+ico(item[0],14)+e(g)+'</span>'
 }
@@ -61,6 +61,8 @@ function fieldPicks(){
  return c.length?c:catalog.slice(0,5)
 }
 function allFor(g){
+ const pool=zonePool(g)
+ if(pool)return pool.rows
  const originals=catalog.filter(r=>r.group===g)
  const live=extraByField[g]?.rows||[]
  if(g==='AI 专区')return unique([...live,...originals,...['daily','weekly','fresh'].flatMap(k=>(db.feeds[k]?.items||[]).filter(r=>aiTest.test(r.id+' '+r.raw)).map(r=>({...r,group:g,gain:null})))])
@@ -68,7 +70,7 @@ function allFor(g){
 }
 function fieldBar(){
  const holder=$('#fields')
- holder.hidden=!(page==='home'&&pref.feed==='mix')
+ holder.hidden=!inMix()||!!zone
  if(holder.hidden){holder.innerHTML='';return}
  holder.innerHTML=['',...Object.keys(fields)].map(g=>{
   const [name,accent]=fields[g]||['Layers','#b9a0fb']
@@ -106,18 +108,23 @@ function loadField(g){
  const saved=readLocal('gg.field.'+g,{})
  return {at:+saved.at||0,turn:+saved.turn||0,cursors:saved.cursors||{},rows:Array.isArray(saved.rows)?saved.rows:[]}
 }
-function selectRows(items,g,known){
+function selectRows(items,g,known,allowAI=g==='AI 专区'){
  const rows=[]
  for(const r of items){
   if(!r?.raw||!/^[a-zA-Z0-9][\w-]*\/[\w.-]+$/.test(r.id)||known.has(L(r.id)))continue
-  if(g!=='AI 专区'&&aiTest.test([r.id,r.raw,...(r.topics||[])].join(' ')))continue
+  if(!allowAI&&aiTest.test([r.id,r.raw,...(r.topics||[])].join(' ')))continue
   known.add(L(r.id))
   rows.push({...r,group:g,online:true})
  }
  return rows
 }
 function searchPlan(g,cache){
- const tags=fields[g].slice(2).concat(moreTopics[g].split(' '))
+ if(cache.spec?.keyword){
+  const topic='keyword'
+  const q=cache.spec.keyword+' archived:false fork:false'
+  return {q,topic,page:cache.turn+1,window:0}
+ }
+ const tags=cache.spec?.topics||fields[g].slice(2).concat(moreTopics[g].split(' '))
  const index=cache.turn%tags.length
  const topic=tags[index]
  const cursor=cache.cursors[topic]||{page:1,window:0}
@@ -132,7 +139,7 @@ function searchPlan(g,cache){
   from.setUTCMonth(from.getUTCMonth()-6)
   range='stars:>3 created:'+iso(from)+'..'+iso(to)
  }else if(recent)range+=' created:>='+iso(new Date(Date.now()-365*86400000))
- const q='topic:'+topic+' archived:false fork:false '+range+(g==='AI 专区'?'':' -topic:ai -topic:llm')
+ const q='topic:'+topic+' archived:false fork:false '+range+(g==='AI 专区'||cache.spec?.allowAI?'':' -topic:ai -topic:llm')
  return {q,topic,page:cursor.page,window:cursor.window}
 }
 function advancePlan(cache,plan,count){
@@ -142,10 +149,12 @@ function advancePlan(cache,plan,count){
  cache.at=Date.now()
 }
 function stock(g){
- return extraByField[g].rows.reduce((n,r)=>n+(!dealtIDs.has(L(r.id))&&!pastCards.has(L(r.id))&&!presented.has(L(r.id))?1:0),0)
+ return (zonePool(g)||extraByField[g]).rows.reduce((n,r)=>n+(!dealtIDs.has(L(r.id))&&!pastCards.has(L(r.id))&&!presented.has(L(r.id))?1:0),0)
 }
 function neededField(){
  const g=streamGroup()
+ const special=zonePool(g)
+ if(special)return !special.done&&(!special.at||stock(g)<24||stream.waiting||stream.batch)?g:''
  const stale=k=>new Date(extraByField[k].at).toDateString()!==dateKey
  if(g)return stock(g)<60||stale(g)||stream.waiting||stream.batch?g:''
  const groups=cycle(diverse,fieldDay).map(k=>({k,n:stock(k),at:attempted[k]||extraByField[k].at}))
@@ -158,40 +167,58 @@ function planFill(delay=0){
  stream.timer=setTimeout(fillBuffer,delay)
 }
 async function fillBuffer(){
- if(!browsing()||flight.size)return
+ if(!browsing())return
  const g=neededField()
  if(!g){refreshStatus();planFill(60000);return}
- const wait=Math.max(stream.resume,readLocal('gg.nextSearch',0))-Date.now()
+ const special=zonePool(g)
+ // Selecting a new area is an explicit search. Later pages share the usual
+ // rate limit with discovery. A server-requested cooldown applies to both.
+ const initial=special&&!special.started&&stream.error!=='limit'
+ if(flight.has(g)||flight.size&&!initial)return
+ const wait=initial?0:Math.max(stream.resume,readLocal('gg.nextSearch',0))-Date.now()
  if(wait>0){refreshStatus();planFill(wait+30);return}
  // Reserve search capacity for manual queries and coordinate visible app windows.
  const start=async()=>{
-  if(!browsing()||flight.size||readLocal('gg.nextSearch',0)>Date.now())return
+  if(!browsing()||g!==neededField()||special!==zonePool(g)||flight.has(g))return
+  if(!initial&&(flight.size||readLocal('gg.nextSearch',0)>Date.now()))return
+  if(special)special.started=true
   stream.resume=Date.now()+perRequest
   saveLocal('gg.nextSearch',stream.resume)
-  const cache=extraByField[g],plan=searchPlan(g,cache)
+  const cache=special||extraByField[g],plan=searchPlan(g,cache)
   attempted[g]=Date.now()
-  const request=api('search',{q:plan.q,page:plan.page},19000)
+  const request=api('search',{q:plan.q,page:plan.page},19000,special?.controller.signal)
   flight.set(g,request);refreshStatus()
   let count=0
   try{
    const data=await request
-   const known=new Set([...catalog,...liveRows()].map(r=>L(r.id)))
-   const rows=selectRows(data.items,g,known).filter(r=>!dealtIDs.has(L(r.id))&&!presented.has(L(r.id)))
+   if(special&&special!==zonePool(g))return
+   const known=new Set((special?cache.rows:[...catalog,...liveRows()]).map(r=>L(r.id)))
+   const rows=selectRows(data.items,g,known,special?.spec.allowAI).filter(r=>!dealtIDs.has(L(r.id))&&!presented.has(L(r.id)))
    count=rows.length
    advancePlan(cache,plan,data.items.length)
    // Evict consumed rows first. IDs already used by R are tracked independently.
    const score=r=>Number(dealtIDs.has(L(r.id)))*2+Number(presented.has(L(r.id))||pastCards.has(L(r.id)))
    cache.rows=[...rows,...cache.rows].sort((a,b)=>score(a)-score(b)).slice(0,100)
-   indexedCatalog=null
-   saveLocal('gg.field.'+g,cache)
+   if(special){
+    cache.empty=count?0:cache.empty+1
+    cache.done=cache.spec.keyword?plan.page>=10||data.items.length<22:cache.empty>=cache.spec.topics.length
+    if(cache.done&&!count){
+     if(stream.waiting||stream.batch)toast('这个分区暂时没有新项目了')
+     stream.waiting='';stream.batch=false
+    }
+   }else{
+    indexedCatalog=null
+    saveLocal('gg.field.'+g,cache)
+   }
    stream.added+=count;stream.last=g;stream.failed=0;stream.error=''
   }catch(ex){
+   if(special&&special!==zonePool(g))return
    stream.failed++
    stream.error=ex.message==='limit'?'limit':'offline'
    const backoff=stream.error==='limit'?65000:Math.min(120000,perRequest*2**Math.min(stream.failed-1,4))
    stream.resume=Date.now()+backoff
    if(stream.error==='limit')saveLocal('gg.nextSearch',stream.resume)
-   else if(navigator.onLine)cache.turn++
+   else if(navigator.onLine&&!special)cache.turn++
   }finally{
    flight.delete(g)
    if(count&&browsing()){continueBrowsing();primeDiscovery()}
@@ -199,13 +226,20 @@ async function fillBuffer(){
   }
  }
  try{
-  if(navigator.locks)await navigator.locks.request('gg.search',{ifAvailable:true},lock=>lock?start():null)
+  if(initial)await start()
+  else if(navigator.locks)await navigator.locks.request('gg.search',{ifAvailable:true},lock=>lock?start():null)
   else await start()
- }finally{planFill(Math.max(500,stream.resume-Date.now()+40))}
+ }finally{
+  const current=zonePool(streamGroup())
+  planFill(current&&!current.started?0:Math.max(500,stream.resume-Date.now()+40))
+ }
 }
 function streamText(){
+ const pool=zonePool(streamGroup())
+ if(pool?.done)return '当前分区 · '+unique([...shown,...pool.rows]).length+' 个项目'
  if(stream.error==='limit')return 'GitHub 限流 · 自动重试'
  if(stream.error)return '正在使用缓存 · 自动重试'
+ if(flight.has(streamGroup()))return '正在补充'+streamGroup()
  if(flight.size)return '正在补充'+flight.keys().next().value
  if(stream.added)return '本次新增 '+stream.added+' 个'
  return '自动补充已开启'
@@ -215,6 +249,8 @@ function streamBadge(){
 }
 function refreshStatus(){
  const waiting=!!(stream.waiting||stream.batch)
+ const pool=zonePool(streamGroup())
+ if(pool&&!shown.length)renderAreaEmpty(pool)
  $$('.stream-state').forEach(el=>{
   el.dataset.state=stream.error?'retry':flight.size?'loading':'ready'
   el.lastElementChild.textContent=streamText()
@@ -222,7 +258,7 @@ function refreshStatus(){
  const msg=$('#panel .stream-wait')
  if(msg){msg.hidden=!stream.waiting;msg.textContent=stream.error?streamText()+'，恢复后继续。':'正在找下一个新项目…'}
  const foot=$('#foot .stream-caption')
- if(foot&&!panel.open)foot.textContent=waiting||!shown.length||atEnd()?'正在等下一批新项目，准备好后会自动显示。':'继续向下滚动，自动加载更多'
+ if(foot&&!panel.open)foot.textContent=pool?.done&&!shown.length?'':pool?.done&&stock(field)===0?'本次分区已逛完，可以换个关键词继续。':waiting||!shown.length||atEnd()?'正在等下一批新项目，准备好后会自动显示。':'继续向下滚动，自动加载更多'
 }
 window.addEventListener('online',()=>{
  if(stream.error==='offline'){stream.resume=0;stream.error='';stream.failed=0}
@@ -257,11 +293,12 @@ function chooseCards(){
  const bins=groups.map(g=>{
   const rows=allFor(g).filter(r=>!presented.has(L(r.id))&&(!pref.unread||!old.has(L(r.id))))
   // Stable rank from four flags. Compute it just once per candidate.
-  const buckets=Array.from({length:16},()=>[])
+  const focus=zone?.name===g&&zone.focus
+  const buckets=Array.from({length:focus?32:16},()=>[])
   for(const r of cycle(rows,fieldDay+deckPass)){
    const id=L(r.id)
    const score=8*Number(old.has(id)||dealtIDs.has(id))+4*Number(pastCards.has(id))+2*Number(!field&&featured.has(id))+Number(!r.online)
-   buckets[score].push(r)
+   buckets[score+(focus&&!focus(r)?16:0)].push(r)
   }
   return buckets.flat()
  })
@@ -294,6 +331,7 @@ function mixedDeck(){
 function newBatch(){
  if(!inMix())return
  const next=chooseCards()
+ if(!next.length&&zonePool(field)?.done){toast('这个分区暂时没有新项目了');return}
  stream.batch=!next.length
  if(next.length){
   deck=next
@@ -481,7 +519,7 @@ function primeDiscovery(){
  primeTimer=setTimeout(()=>{
   if(primed||panel.open||!inMix()||document.hidden||previewJobs.size)return
   const scope=walkScope()
-  if(!(scope?[scope]:diverse).some(g=>extraByField[g].rows.length))return
+  if(!(scope?[scope]:diverse).some(g=>(zonePool(g)||extraByField[g]).rows.length))return
   const r=nextDraw(scope)
   if(!r?.online)return
   primed=true
@@ -1214,7 +1252,7 @@ function activeTrail(){
  for(const i of [trail.cursor,trail.cursor+1]){
   if(!route[i])continue
   const id=L(route[i].id)
-  route[i]=lookup.get(id)||lib.history.find(r=>L(r.id)===id)||saved(id)||route[i]
+  route[i]=zone?.pool?.rows.find(r=>L(r.id)===id)||lookup.get(id)||lib.history.find(r=>L(r.id)===id)||saved(id)||route[i]
  }
  return route
 }
@@ -1255,12 +1293,15 @@ function nextDraw(scope){
  const fresh=options.filter(b=>b.rows.some(r=>r.online))
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
  const bin=pick(fresh.length?fresh:options)
- const online=bin.rows.filter(r=>r.online)
- const item=pick(online.length?online:bin.rows)
+ const focused=zone?.name===scope&&zone.focus?bin.rows.filter(zone.focus):[]
+ const choices=focused.length?focused:bin.rows
+ const online=choices.filter(r=>r.online)
+ const item=pick(online.length?online:choices)
  plannedDraw={scope,item}
  return item
 }
 function waitForProject(kind){
+ if(zonePool(walkScope())?.done){toast('这个分区暂时没有新项目了，换个领域试试');return}
  const first=!stream.waiting
  stream.waiting=kind
  if(!panel.open&&first)toast('正在补充新项目，准备好后自动打开')
@@ -1269,7 +1310,8 @@ function waitForProject(kind){
 function randomPick(){
  if(!panel.open||!randomMode)restoreTrail()
  if(panel.open&&!randomMode&&detail&&L(trail.items[trail.cursor]?.id||'')!==L(detail.id)){appendTrail(detail);writeTrail()}
- if(trail.cursor<trail.items.length-1){walkTo(trail.cursor+1);return}
+ const forward=trail.items[trail.cursor+1]
+ if(forward&&(panel.open||!walkScope()||allFor(walkScope()).some(r=>L(r.id)===L(forward.id)))){walkTo(trail.cursor+1);return}
  const next=nextDraw(walkScope())
  if(!next){waitForProject('draw');return}
  appendTrail(next)
@@ -1278,6 +1320,215 @@ function randomPick(){
 function trailBar(){
  return '<div class="row trail-bar"><button class="trail-nav" '+act('prev')+' title="退回上一个随机项目">'+ico('ChevronLeft',17)+'<kbd>Q</kbd> 上一个</button>'+
  '<span>'+(pos<browse.length-1?(pos+1)+' / '+browse.length:'已逛 '+dealtIDs.size)+'</span><button class="trail-nav" '+act('next')+' title="继续向前">'+(pos<browse.length-1?'下一个':'随机下一个')+' <kbd>R</kbd>'+ico('ChevronRight',17)+'</button></div>'
+}
+;
+'use strict'
+// Built-in areas reuse the normal feed. Narrower interests share the same
+// navigation and fetching logic, with a temporary pool of their own.
+const areas=new Map()
+function area(name,description,aliases,links,topics='',pattern=null,parent='',allowAI=false){
+ const [symbol,color]=fields[parent||name]
+ const tags=topics?topics.split(' '):[...fields[name].slice(2),...moreTopics[name].split(' ')]
+ const terms=[name,...aliases.split(' '),...tags].map(foldInterest)
+ areas.set(name,{name,title:name,description,symbol,color,terms:[...new Set(terms)],links:links.split('|'),topics:topics?tags:null,pattern,allowAI})
+}
+function foldInterest(s){
+ return s.normalize('NFKC').toLowerCase().trim().replace(/[._\s-]+/g,' ').replace(/([a-z0-9])([\u3400-\u9fff])/g,'$1 $2').replace(/([\u3400-\u9fff])([a-z0-9])/g,'$1 $2')
+}
+area('视觉设计','界面设计 · 字体排印 · 图标与配色',
+ '设计 設計 视觉 平面 美工 设计师 设计系统 设计素材 海报 网页设计 平面设计 字体 矢量 插画 图标 配色 界面 交互设计 design designer typography ui ux figma sheji',
+ '艺术创作|绘画工具|创意编程|摄影影像')
+area('音乐声音','编曲 · 录音 · 合成器与播放器',
+ '音乐 音樂 声音 乐器 乐谱 音频 音效 音乐制作 编曲 作曲 录音 播客 混音 歌曲 钢琴 music sound musician synth piano podcast yinyue',
+ '摄影影像|创意编程|游戏互动')
+area('摄影影像','相册管理 · 照片后期 · 视频剪辑',
+ '摄影 攝影 照片 拍照 摄像 相册 摄影师 相机 暗房 图片 图像 照相 后期 视频 剪辑 影像 滤镜 摄影摄像 摄影后期 影视 录屏 电影 photo photos photograph photographer camera video film sheying',
+ '照片后期|艺术创作|视觉设计|音乐声音')
+area('游戏互动','独立游戏 · 桌游 · 游戏引擎',
+ '游戏 遊戲 游戏开发 游戏制作 独立游戏 手游 桌游 互动 棋牌 休闲 模拟器 game games gaming unity godot youxi',
+ '像素艺术|创意编程|音乐声音')
+area('科学自然','天文 · 地理 · 数学与数据可视化',
+ '科学 科研 研究 自然 科普 地理 物理 化学 数学 地图 地球 气候 天气 可视化 数据可视化 生物 science research math physics geography gis visualization',
+ '天文星空|机器人|阅读学习|创意编程')
+area('阅读学习','外语学习 · 电子书 · 知识与课程',
+ '学习 學習 阅读 读书 书籍 教育 教学 语言 英语 英文 外语 翻译 背单词 电子书 词典 论文 课程 教程 单词 学英语 learn learning education english read reading ebook books book study xuexi',
+ '科学自然|生活效率|开发工具')
+area('创意编程','交互图形 · 动画 · 3D 创作',
+ '创意 编程艺术 交互艺术 动画 动效 三维 建模 图形学 图形 渲染 可视化 3d creative coding generative animation blender threejs shader',
+ '生成艺术|艺术创作|视觉设计|游戏互动')
+area('生活效率','笔记 · 时间管理 · 个人工具',
+ '生活 效率 生产力 日常 办公 实用 自托管 管理 笔记 文档 日历 待办 记账 食谱 菜谱 美食 烹饪 写作 自动化 知识管理 productivity notes todo personal workflow writing',
+ '阅读学习|开发工具|摄影影像')
+area('开发工具','代码编辑 · 终端 · 调试与构建',
+ '开发 开发者 工具 编程 程序员 代码 程序 软件 前端 后端 数据库 编辑器 命令行 终端 运维 测试 dev developer development programming code tools editor terminal git',
+ '创意编程|生活效率|AI 专区')
+area('AI 专区','大语言模型 · 机器学习 · 智能体',
+ 'ai a-i ai专区 人工智能 智能 智能体 智慧 大模型 大语言模型 机器学习 深度学习 模型 神经网络 生成式 生成式人工智能 计算机视觉 自然语言处理 ai工具 gpt chatgpt openai claude agent agents aigc ml llms llm mcp deepseek ollama transformers',
+ 'AI 绘画|机器人|开发工具|科学自然')
+area('艺术创作','数字绘画 · 插画 · 像素与生成艺术',
+ '艺术 藝術 美术 艺术家 创作 艺术设计 数字艺术 视觉艺术 艺术创作 art arts artist artwork digital-art yishu',
+ '绘画工具|像素艺术|生成艺术|视觉设计',
+ 'digital-art generative-art drawing pixel-art creative-coding painting art illustration vector-graphics',
+ /绘画|画板|插画|像素画|艺术|绘图|矢量图|\b(?:art|artists?|paint(?:ing)?|illustration|drawing|sketching|creative coding|vector graphics|krita|aseprite|inkscape|graphite|openframeworks|processing4|p5\.js|paper\.js|blender)\b/i,'视觉设计')
+area('绘画工具','数位画板 · 笔刷 · 矢量绘图',
+ '绘画 绘制 画图 画笔 画板 画画 画 手绘 素描 涂鸦 油画 数字绘画 绘图 插画 painting drawing paint sketch illustration',
+ '艺术创作|像素艺术|生成艺术|视觉设计',
+ 'drawing painting digital-painting illustration vector-graphics sketching',
+ /画板|绘图|绘画|插画|矢量图|\b(?:paint(?:ing)?|illustration|drawing|sketching|krita|aseprite|inkscape|graphite|excalidraw|tldraw|paper\.js)\b/i,'视觉设计')
+area('像素艺术','像素画 · 精灵图 · 复古游戏素材',
+ '像素 像素风 像素画 pixel pixelart pixel-art sprites',
+ '艺术创作|绘画工具|游戏互动',
+ 'pixel-art pixel-editor pixelart sprite-editor spritesheet',
+ /像素画|像素艺术|\b(?:aseprite|pixel[ -]?art|sprite editor)\b/i,'视觉设计')
+area('生成艺术','用代码创作图案、动画与互动作品',
+ '生成艺术 算法艺术 代码艺术 生成式艺术 generative-art generativeart p5js',
+ '艺术创作|创意编程|绘画工具',
+ 'generative-art creative-coding generative-design fractals p5js',
+ /生成艺术|创意编程|\b(?:generative art|creative coding|p5\.js|processing4|openframeworks|paper\.js|fractals?)\b/i,'创意编程')
+area('照片后期','RAW 处理 · 照片编辑 · 色彩调整',
+ '照片处理 照片编辑 修图 后期处理 图片编辑 照片后期 修片 调色 photo-editing photo-editor raw darkroom',
+ '摄影影像|视觉设计|绘画工具',
+ 'photo-editing photo-editor raw-image-processing image-editor photography',
+ /照片|修图|暗房|\b(?:photo editing|photo editor|rawtherapee|darktable|photography|raw images?)\b/i,'摄影影像')
+area('AI 绘画','文生图 · 图像生成 · 创作工作流',
+ 'ai绘画 ai画画 ai作画 ai绘图 ai生图 人工智能绘画 图像生成 文生图 生图 扩散模型 diffusion ai-art stable-diffusion comfyui text-to-image',
+ 'AI 专区|艺术创作|绘画工具',
+ 'text-to-image stable-diffusion comfyui image-generation ai-art',
+ /文生图|图像生成|AI 绘画|\b(?:text.to.image|stable.diffusion|comfyui|image.generation|ai.art)\b/i,'AI 专区',true)
+area('天文星空','观星 · 星图 · 宇宙与行星模拟',
+ '天文 天文学 天体 星空 观星 天文摄影 宇宙 星球 太空 星图 星座 航天 astronomy astrophysics space planetarium stars',
+ '科学自然|摄影影像|阅读学习',
+ 'astronomy astrophysics planetarium space sky-map astrophotography',
+ /天文|星空|星图|宇宙|\b(?:astronomy|stellar|planetarium|stellarium|celestia|kstars|openspace|astrophysics)\b/i,'科学自然')
+area('机器人','机器人控制 · 仿真 · 自动化',
+ '机器人 机器狗 机械臂 机器人学 robot robots robotics ros',
+ '科学自然|AI 专区|开发工具',
+ 'robotics robot ros2 ros robot-simulation',
+ /机器人|机械臂|\b(?:robots?|robotics|ros2)\b/i,'科学自然',true)
+
+// Permit a single typo in longer English words, but never guess a two-letter
+// acronym from the middle of a project name such as "mail" or "paint".
+function nearTerm(a,b){
+ if(a.length<5||b.length<5||Math.abs(a.length-b.length)>1||!/^[a-z]+$/.test(a)||!/^[a-z]+$/.test(b))return false
+ if(a.length>b.length)return nearTerm(b,a)
+ let i=0
+ while(i<a.length&&a[i]===b[i])i++
+ if(a.length!==b.length)return a.slice(i)===b.slice(i+1)
+ return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
+function interestQuery(q){
+ return q.length<=42&&/^[\p{L}\p{N}][\p{L}\p{N}\s._+#-]*$/u.test(q)&&!q.includes('..')
+}
+function findAreas(q){
+ if(!interestQuery(q))return []
+ const t=foldInterest(q).replace(/^(?:我)?(?:想要|想学|想找|想|要|喜欢)?(?:看看|逛逛|看|逛|找|推荐)?(?:一些)?(?:关于)?/,'')
+  .replace(/(?:相关的?|方面的?|方向的?|领域的?|类型的?|类的?|的)?(?:开源)?(?:项目|作品|仓库|分区|专区|领域|方向|类|相关)$/,'').trim()
+ if(!t)return []
+ const ranked=[]
+ for(const spec of areas.values()){
+  let score=foldInterest(spec.name)===t?110:0
+  for(const term of spec.terms){
+   if(t===term){score=Math.max(score,100);break}
+   if(term.length<2)continue
+   const han=/[\u3400-\u9fff]/.test(term)
+   if(han?t.includes(term):(' '+t+' ').includes(' '+term+' '))score=Math.max(score,65+Math.min(term.length,10))
+   else if(t.length>=(han?1:3)&&term.startsWith(t))score=Math.max(score,44)
+   else if(t.length>=2&&han&&term.includes(t))score=Math.max(score,38)
+   else if(score<80&&nearTerm(t,term))score=80
+  }
+  if(score)ranked.push({spec,score})
+ }
+ ranked.sort((a,b)=>b.score-a.score)
+ const best=ranked[0]
+ if(best?.score>=80){
+  // A confident match gets closely related suggestions, not accidental
+  // prefixes such as "art" in "artificial intelligence".
+  const related=ranked.filter(({score})=>score>=65)
+  const links=best.spec.links.filter(k=>!related.some(x=>x.spec.name===k))
+  const count=best.spec.name==='艺术创作'?3:2
+  return related.concat(links.map(k=>({spec:areas.get(k),score:0}))).slice(0,count)
+ }
+ return ranked.slice(0,2)
+}
+let zone=null
+const activeZone=()=>inMix()&&zone
+const zonePool=g=>zone?.name===g?zone.pool:null
+function customArea(q){
+ return {name:'关键词分区',title:q,description:'按关键词浏览 GitHub 项目',symbol:'Compass',color:'#bca2ff',links:[],keyword:q,
+  topics:[],allowAI:aiTest.test(q),pattern:null}
+}
+function topicFocus(name,q){
+ if(name==='艺术创作'||name==='绘画工具'||name==='像素艺术'){
+  return row=>/绘画|插画|画板|像素画|数字艺术|艺术创作|\b(?:painting|drawing app|artwork|artists?|illustrations?|digital.art|pixel.art.editor|krita|aseprite|inkscape|graphite|pixelorama|libresprite|piskel|pixieditor|blender|p5\.js|processing4|openframeworks|paper\.js)\b/i.test([row.id,row.raw,row.desc].join(' '))
+ }
+ if(name!=='摄影影像')return null
+ const video=/视频|剪辑|影[视片]|电影|录屏|video|film/i.test(q)
+ const pattern=video?/视频|剪辑|电影|录屏|影视|video|movie|film|media server/i:/摄影|照片|相册|相机|暗房|修图|photo|camera|darktable|rawtherapee|image.edit/i
+ return row=>pattern.test([row.id,row.raw,row.desc,...row.topics||[]].join(' '))
+}
+function areaExamples(spec,q){
+ const focus=topicFocus(spec.name,q)
+ if(spec.topics&&!focus)return localZoneRows(spec,3)
+ const candidates=spec.topics?localZoneRows(spec):allFor(spec.name)
+ const relevant=focus?candidates.filter(focus):match(candidates,q,3)
+ return unique([...relevant,...candidates]).slice(0,3)
+}
+function localZoneRows(spec,limit=Infinity){
+ const term=spec.keyword&&foldInterest(spec.keyword)
+ const rows=[]
+ for(const r of fullList()){
+  const content=[r.id,r.title,r.desc,r.raw,...r.topics||[]].join(' ')
+   .replace(/\bstate[ -]of[ -]the[ -]art\b|:art:|\b(?:diagram|graph|chart|circuit) drawing\b/gi,' ')
+  if((spec.name==='艺术创作'||spec.name==='绘画工具')&&/\b(?:wireframes?|chord[- ]diagram|music-notation)\b/i.test(content))continue
+  if(!spec.allowAI&&aiTest.test(content))continue
+  if(spec.pattern?spec.pattern.test(content):foldInterest(content).includes(term)){
+   rows.push({...r,group:spec.name,gain:null})
+   if(rows.length===limit)break
+  }
+ }
+ return rows
+}
+function openArea(name,keyword=''){
+ const spec=areas.get(name)||(interestQuery(keyword)?customArea(keyword):null)
+ if(!spec)return
+ zone?.pool?.controller.abort()
+ const pool=spec.topics?{rows:localZoneRows(spec),turn:0,at:0,cursors:Object.create(null),spec,empty:0,done:false,controller:new AbortController()}:null
+ zone={...spec,pool,focus:topicFocus(spec.name,search.value)}
+ field=spec.name;pref.feed='mix';lang='';group=''
+ plannedDraw=null;resetDeck()
+ move('home')
+}
+function leaveArea(){
+ if(zone){zone.pool?.controller.abort();zone=null;field='';plannedDraw=null;resetDeck()}
+ move('home')
+}
+function areaIcon(spec,size=18){
+ return '<span class="area-icon" style="--accent:'+spec.color+'">'+ico(spec.symbol,size)+'</span>'
+}
+function areaButton(spec,primary=false){
+ const action=spec.keyword?act('keyword',spec.keyword):act('area',spec.name)
+ return '<button class="area-option'+(primary?' primary-area':'')+'" '+action+'>'+areaIcon(spec)+
+  '<span class="who"><b class="title">'+(spec.keyword?'逛「'+e(spec.title)+'」分区':e(spec.title))+'</b><span>'+e(spec.description)+'</span></span>'+
+  (primary?'<kbd>↵</kbd>':ico('ChevronRight',16))+'</button>'
+}
+function areaChips(names){
+ return names.map(name=>{
+  const spec=areas.get(name)
+  return '<button class="area-link" '+act('area',name)+' style="--accent:'+spec.color+'">'+ico(spec.symbol,15)+e(name)+'</button>'
+ }).join('')
+}
+function zoneHeader(head,bar){
+ head.innerHTML='<div class="zone-head">'+areaIcon(zone,26)+'<div><h1>'+e(zone.title)+'</h1><p>'+e(zone.description)+'</p></div>'+
+  '<button class="small-btn" '+act('home')+'>'+ico('ArrowLeft',16)+'全部领域</button></div>'
+ bar.innerHTML='<div class="area-chips">'+(zone.links.length?areaChips(zone.links):
+  '<button class="area-link" '+act('refine')+'>'+ico('Search',15)+'换个关键词</button>')+'</div>'+
+  '<div class="controls">'+streamBadge()+'<button class="small-btn" '+act('reshuffle')+'>'+ico('Shuffle',16)+'换一批</button><div class="sep"></div>'+modeTabs()+'</div>'
+}
+function renderAreaEmpty(pool){
+ if(pref.unread&&pool.rows.length)cards.innerHTML=empty('EyeOff','这些项目你已经看过了','可以关闭「只看没逛过的」，再看看这个分区。','show-all','显示全部')
+ else if(pool.done)cards.innerHTML=empty('SearchX','暂时没有匹配的项目','试试更短的关键词，或者换一个英文名称。','refine','换个关键词')
+ else if(stream.error)cards.innerHTML=empty('Info',stream.error==='limit'?'GitHub 暂时限流':'暂时连不上 GitHub','恢复后会自动补充这个分区。','home','先逛其他领域')
+ else cards.innerHTML='<div class="loading"><span class="spin">'+ico('Loader',24)+'</span>正在为「'+e(zone.title)+'」找项目…</div>'
 }
 ;
 'use strict'
@@ -1315,7 +1566,7 @@ function saved(id){
 }
 const key=()=>pref.feed==='trends'?pref.period:pref.feed
 const activeKey=()=>key()+(lang?'|'+lang:'')
-const fullList=()=>unique([...db.collection,...liveRows(),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
+const fullList=()=>unique([...db.collection,...liveRows(),...(zone?.pool?.rows||[]),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
 const record=id=>detail?.id===id?detail:shown.find(r=>r.id===id)||features.find(r=>r.id===id)||fullList().find(r=>r.id===id)
 const label=r=>r.title||r.id.split('/')[1]
 const summary=r=>(pref.english?r.raw:'')||r.translation||cachedSummary(r)||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
@@ -1413,7 +1664,7 @@ function picks(){
  slide=0
 }
 function banner(animate=false){
- hero.hidden=page!=='home'
+ hero.hidden=page!=='home'||!!activeZone()
  if(hero.hidden)return
  const r=features[slide],d=new Date()
  hero.innerHTML='<div class="feature '+(animate?'appear':'')+'"><div class="kicker"><strong>'+ico('Sparkles',17)+'今日精选</strong><i></i>'+stamp(d)+'&nbsp; 星期'+'日一二三四五六'[d.getDay()]+'</div>'+
@@ -1432,6 +1683,7 @@ function toolbar(){
  const bar=$('#toolbar'),head=$('#headline')
  head.innerHTML=''
  bar.hidden=false
+ if(activeZone())return zoneHeader(head,bar)
  if(page==='home'){
   const libtab=pref.feed==='collection',mixed=pref.feed==='mix'
   bar.innerHTML='<div class="tabs">'+Object.entries(tabs).map(([k,[n,t]])=>'<button '+act('tab',k)+' class="tab '+(k===pref.feed?'on':'')+'" aria-pressed="'+(k===pref.feed)+'">'+ico(n,19)+t+'</button>').join('')+'</div>'+
@@ -1442,6 +1694,9 @@ function toolbar(){
  }else if(page==='search'){
   head.innerHTML='<div class="head"><div class="row">'+icon('home','ArrowLeft','返回发现')+'<h1>搜索结果</h1></div>'+modeTabs()+'</div>'
   bar.innerHTML='<div class="head-sub">“'+e(query)+'” · '+(busy?'正在搜索 GitHub…':(results?.local?'本地匹配 ':'已找到 ')+shown.length+' 个项目')+'</div>'+external('https://github.com/search?type=repositories&q='+encodeURIComponent(query),'在 GitHub 搜索 '+ico('ArrowUpRight',16),'text-btn')
+  const nearby=findAreas(query).map(x=>x.spec.name)
+  const custom=interestQuery(query)&&!nearby.length?'<button class="area-link" '+act('keyword',query)+'>'+ico('Compass',15)+'按这个关键词逛</button>':''
+  if(nearby.length||custom)head.insertAdjacentHTML('beforeend','<div class="area-chips search-areas"><span>相关分区</span>'+areaChips(nearby)+custom+'</div>')
  }else{
   const savedTab=page==='saved',n=lib[page].length
   head.innerHTML='<div class="head"><h1>'+ico(navs[page][0],25)+(savedTab?'我的收藏':'浏览足迹')+'<span>'+n+'</span></h1><div class="row">'+(savedTab?'<button class="small-btn" '+act('import')+'>'+ico('Upload',16)+'导入</button><button class="small-btn" '+act('export')+'>'+ico('Download',16)+'导出</button>':(n?'<button class="small-btn" '+act('clear')+'>'+ico('Trash2',16)+'清空足迹</button>':''))+'</div></div>'
@@ -1582,6 +1837,7 @@ async function init(){
   initializeFields(list,first)
   applyTheme();picks()
   loadFeed()
+  if(document.activeElement===search)searchUI()
   setInterval(async()=>{
    try{await api('ping');if(page==='home'&&!document.hidden&&!panel.open)rollover()}catch{}
   },30000)
@@ -1629,30 +1885,50 @@ function clearSearch(){
  search.blur()
  searchUI(false)
 }
+let areaSuggestions=null
 function searchUI(open=true){
  const q=search.value.trim()
  $('#box kbd').hidden=!!q;$('.clear').hidden=!q
  suggest.hidden=!open
  search.setAttribute('aria-expanded',String(open))
- if(!open)return
+ search.removeAttribute('aria-activedescendant')
  chosen=-1
- const matches=q?match(fullList(),q,5):features.slice(0,4)
- suggest.innerHTML='<label>'+(q?'本地匹配':'试试这些项目')+'</label>'+
+ if(!open||!db)return
+ const nearby=findAreas(q),direct=nearby[0]?.score>=80
+ areaSuggestions=direct?areaExamples(nearby[0].spec,q):null
+ const matches=areaSuggestions||(q?match(fullList(),q,nearby.length?3:5):features.slice(0,3))
+ const sections=nearby.map(({spec},i)=>areaButton(spec,direct&&i===0))
+ if(q&&interestQuery(q)&&!direct&&sections.length<3)sections.push(areaButton(customArea(q)))
+ const heading=t=>'<div class="suggest-label" role="presentation">'+t+'</div>'
+ suggest.innerHTML=(!q?heading('按领域逛逛')+'<div class="area-chips">'+areaChips(['艺术创作','摄影影像','AI 专区'])+'</div>':
+  sections.length?heading('相关分区')+sections.join(''):'')+
+ (matches.length?heading(direct?'分区项目':q?'本地项目':'试试这些项目'):'')+
  matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')+
- (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>↵</kbd></button>':'')
+ (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>'+(direct?'Ctrl + ↵':'↵')+'</kbd></button>':'')
+ suggest.querySelectorAll('button').forEach((el,i)=>{
+  el.id='suggestion-'+i;el.tabIndex=-1;el.setAttribute('role','option')
+  el.setAttribute('aria-selected','false')
+ })
+ suggest.scrollTop=0
  watchImages(suggest)
 }
 function searchKeys(evt){
+ if(evt.isComposing||evt.keyCode===229||!db)return
  const items=$$('#suggest button')
  if(evt.key==='Escape'){search.blur();searchUI(false);evt.stopPropagation();return}
  if(evt.key==='Enter'){
   evt.preventDefault()
-  if(chosen>=0&&items[chosen])items[chosen].click()
+  const selected=items[chosen]||suggest.querySelector('.primary-area')
+  if(!evt.ctrlKey&&!evt.metaKey&&selected&&!suggest.hidden)selected.click()
   else runSearch(search.value)
  }else if(['ArrowDown','ArrowUp'].includes(evt.key)&&items.length){
   evt.preventDefault()
   chosen=chosen===-1?(evt.key==='ArrowDown'?0:items.length-1):(chosen+(evt.key==='ArrowDown'?1:-1)+items.length)%items.length
-  items.forEach((el,i)=>el.classList.toggle('active',i===chosen))
+  items.forEach((el,i)=>{
+   el.classList.toggle('active',i===chosen)
+   el.setAttribute('aria-selected',String(i===chosen))
+  })
+  search.setAttribute('aria-activedescendant',items[chosen].id)
   items[chosen].scrollIntoView({block:'nearest'})
  }
 }
@@ -1860,9 +2136,12 @@ function onAction(a,v,btn){
  if(panel.open)flushNote()
  switch(a){
  case 'reload':location.reload();break
- case 'home':move('home');break
- case 'nav':move(v);break
- case 'tab':if(v!==pref.feed){resetDeck();pref.feed=v;lang='';group='';field='';loadFeed()}break
+ case 'home':leaveArea();break
+ case 'nav':if(v==='home')leaveArea();else move(v);break
+ case 'area':openArea(v);break
+ case 'keyword':openArea('',v);break
+ case 'refine':search.value=zone?.title||'';search.focus();search.select();break
+ case 'tab':if(v!==pref.feed){resetDeck();pref.feed=v;lang='';group='';field='';zone=null;loadFeed()}break
  case 'field':fieldChange(v);break
  case 'reshuffle':newBatch();break
  case 'slide':slide=(slide+Number(v)+features.length)%features.length;banner(true);break
@@ -1888,7 +2167,7 @@ function onAction(a,v,btn){
  case 'cancel':if(page==='search')move('home');else clearSearch();break
  case 'search':runSearch(search.value);break
  case 'more':if(!busy)runSearch(query,true);break
- case 'suggest':{const rs=search.value.trim()?match(fullList(),search.value):features;clearSearch();openProject(v,rs);break}
+ case 'suggest':{const rs=areaSuggestions||(search.value.trim()?match(fullList(),search.value):features);clearSearch();openProject(v,rs);break}
  case 'topic':panel.close();search.value='topic:'+v;runSearch(search.value);break
  case 'open':openProject(v);break
  case 'random':randomPick();break
@@ -1932,6 +2211,9 @@ $('#import').addEventListener('change',ev=>{importData(ev.target.files[0]);ev.ta
 search.addEventListener('focus',()=>{closeMenu();if(db)searchUI()})
 search.addEventListener('input',()=>searchUI())
 search.addEventListener('keydown',searchKeys)
+$('#box').addEventListener('focusout',ev=>{
+ if(ev.relatedTarget&&!$('#box').contains(ev.relatedTarget))searchUI(false)
+})
 document.addEventListener('keydown',ev=>{
  if(!db||ev.metaKey||ev.ctrlKey||ev.altKey||ev.isComposing||modal.open)return
  const key=ev.key.toLowerCase()
@@ -1977,5 +2259,5 @@ document.addEventListener('visibilitychange',async()=>{
 
 
 const compact=matchMedia('(max-width:900px)')
-function sizeSearch(){search.placeholder=compact.matches?'搜索项目':'搜索 GitHub 项目'}
+function sizeSearch(){search.placeholder=compact.matches?'搜领域 / 项目':'搜项目或领域，如艺术'}
 compact.addEventListener('change',sizeSearch);sizeSearch()
