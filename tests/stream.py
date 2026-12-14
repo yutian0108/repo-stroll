@@ -34,7 +34,12 @@ with sync_playwright() as p:
   assert t.evaluate("stream.error==='limit' && stream.resume-Date.now()>55000")
   t.keyboard.press('r');first=t.evaluate("detail.id")
   t.keyboard.press('r')
-  assert t.evaluate("detail.id")!=first
+  second=t.evaluate("detail.id")
+  assert second!=first
+  drawn=t.evaluate("dealtIDs.size")
+  t.keyboard.press('q');assert t.evaluate("detail.id")==first
+  t.keyboard.press('r');assert t.evaluate("detail.id")==second
+  assert t.evaluate("dealtIDs.size")==drawn, 'Returning to an item must not consume a new draw'
   t.keyboard.press('q');assert t.evaluate("detail.id")==first
   t.keyboard.press('Escape');t.wait_for_timeout(100)
   def force():
