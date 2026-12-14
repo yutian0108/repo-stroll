@@ -34,8 +34,10 @@ def obtain(dest,url,expected):
 def main():
     if os.name!='nt' or sys.version_info[:2]!=(3,13) or sys.maxsize<=2**32:
         raise SystemExit('Requires 64-bit Python 3.13 for Windows x64.')
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--cache',type=Path,default=ROOT/'work/downloads')
+    parser=argparse.ArgumentParser(
+        description='校验并安装本地翻译引擎与英中模型，建立词典索引，打包前端并试译。')
+    parser.add_argument('--cache',type=Path,default=ROOT/'work/downloads',
+        help='存放 runtime.zip 和 model.zip 的目录，默认使用 work/downloads。校验通过的文件可离线复用。')
     args=parser.parse_args()
     args.cache.mkdir(exist_ok=True,parents=True)
     for name,url,expected,folder,files in PACKAGES:
