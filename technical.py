@@ -1,4 +1,8 @@
-"""English README terminology and lossless placeholders for literal code and project names."""
+"""处理 README 中的技术术语，保护代码、命令和项目名称。
+
+protect 用占位符替换需保留的片段。recover 核对占位符并还原原文。
+占位符缺失、重复或多出时返回 None，调用方会改为分段翻译。
+"""
 import re
 
 HEADINGS={
