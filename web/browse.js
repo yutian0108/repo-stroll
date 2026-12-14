@@ -1,3 +1,7 @@
+'use strict'
+;
+const seededGuides=new Set(["51bodila--quant-trading-math","ace-music--ace-music-v1-flash","activitywatch--activitywatch","actualbudget--actual","alacritty--alacritty","andrewyng--openworker","ankitects--anki","anshpay--simbox","anthropics--skills","anuken--mindustry","apache--echarts","appflowy-io--appflowy","arjun988--blender-skills","audacity--audacity","backnotprop--plannotator","bitcoin--bitcoin","blender--blender","bunnymarcus--nano-banana-3-api","ccfos--nightingale","celestiaproject--celestia","clementine-player--clementine","colorlibhq--adminlte","comfy-org--comfyui","copilotkit--openbot","dani-garcia--vaultwarden","darktable-org--darktable","erkamyaman--sleepytoken","excalidraw--excalidraw","facebookresearch--universal-brain","fastfetch-cli--fastfetch","files-community--files","fontforge--fontforge","freecad--freecad","godotengine--godot","goldendict--goldendict","google--fonts","google-labs-code--stitch-skills","gplates--gplates","graphiteeditor--graphite","grocy--grocy","gyroflow--gyroflow","halo-dev--halo","handbrake--handbrake","hejingzhouai--geminidock","helix-editor--helix","highlightjs--highlight.js","hkuds--cli-anything","home-assistant--core","huggingface--transformers","hydrogen-music--hydrogen","idvel--rime-ice","immich-app--immich","jaciezyt--bot-avatar","jaksenc--icon-design","jellyfin--jellyfin","jgraph--drawio","jingyaogong--minimind","johnfactotum--foliate","jundot--omlx","kajisho5--ffmpeg-skill","kde--kdenlive","kde--krita","kde--kstars","koala73--worldmonitor","koreader--koreader","kovidgoyal--calibre","langbot-app--langbot","languagetool-org--languagetool","larpcity--larpcity-neo","laurent22--joplin","lichess-org--lila","lizhipay--acg-faka","lmms--lmms","localsend--localsend","loreanxavier--wincompositorguard","love2d--love","luanti-org--luanti","lucide-icons--lucide","magnitudedev--magnitude","manimcommunity--manim","maotoumao--musicfree","maplibre--maplibre-gl-js","matplotlib--matplotlib","mdn--content","mermaid-js--mermaid","microsoft--monaco-editor","microsoft--powertoys","microsoft--vscode","misakago--langcore-live2d-studio","mixxxdj--mixxx","mksglu--context-mode","mlfoundations--open_clip","moriafly--saltplayersource","mrdoob--three.js","musescore--musescore","mvanhorn--last30days-skill","ncase--trust","neovim--neovim","niko1221--strata","nomacs--nomacs","nousresearch--hermes-agent","nushell--nushell","obra--superpowers","obsidianmd--obsidian-skills","obsproject--obs-studio","ocornut--imgui","ollama--ollama","openai--whisper","openframeworks--openframeworks","openra--openra","openscad--openscad","openshot--openshot-qt","openspace--openspace","openstreetmap--id","openttd--openttd","owid--owid-grapher","p-e-w--heretic","papapitufo--atlas","paperjs--paper.js","pathofbuildingcommunity--pathofbuilding-poe2","penpot--penpot","petergpt--cpp-3d-styles","philipwalton--solved-by-flexbox","photoprism--photoprism","picocss--pico","pingdotgg--t3code","pixijs--pixijs","pmndrs--drei","pmndrs--react-three-fiber","processing--p5.js","processing--processing4","qgis--qgis","rawtherapee--rawtherapee","ritonchain--awesome-free-ai-apis","rover1218--pixelperch","rustdesk--rustdesk","scottsloan--bili23-downloader","shengshu-ai--vidu-s3","shintokosei--opusetta","simonw--datasette","simple-icons--simple-icons","sngyai--sequoia-x","sonic-pi-net--sonic-pi","stablyai--orca","stellarium--stellarium","sunshinestream--sunshine","supertux--supertux","tabler--tabler-icons","tailwindlabs--heroicons","tandoorrecipes--recipes","tiann--idroid","tldraw--tldraw","toeverything--affine","tonejs--tone.js","tradermonty--claude-trading-skills","unslothai--unsloth","vastsa--filecodebox","ventoy--ventoy","weave-os--router","weightspacelabs--theta","wesnoth--wesnoth","yunaiv--ruoyi-vue-pro","zim-desktop-wiki--zim-desktop-wiki"])
+;
 const icons={"Github":"<path d=\"M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656\"></path>","Bookmark":"<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>","Compass":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>","History":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","Search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","Settings2":"<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>","Settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","Dices":"<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/><path d=\"M6 18h.01\"/><path d=\"M10 14h.01\"/><path d=\"M15 6h.01\"/><path d=\"M18 9h.01\"/>","Flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>","Rocket":"<path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\"/><path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\"/><path d=\"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\"/><path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\"/>","Languages":"<path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/>","Gem":"<path d=\"M10.5 3 8 9l4 13 4-13-2.5-6\"/><path d=\"M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z\"/><path d=\"M2 9h20\"/>","LayoutGrid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","List":"<path d=\"M3 5h.01\"/><path d=\"M3 12h.01\"/><path d=\"M3 19h.01\"/><path d=\"M8 5h13\"/><path d=\"M8 12h13\"/><path d=\"M8 19h13\"/>","CodeXml":"<path d=\"m18 16 4-4-4-4\"/><path d=\"m6 8-4 4 4 4\"/><path d=\"m14.5 4-5 16\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","ChevronUp":"<path d=\"m18 15-6-6-6 6\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronLeft":"<path d=\"m15 18-6-6 6-6\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","ArrowUpRight":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","ArrowLeft":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","ArrowUp":"<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","Star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>","GitFork":"<circle cx=\"12\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><path d=\"M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9\"/><path d=\"M12 12v3\"/>","TrendingUp":"<path d=\"M16 7h6v6\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\"/>","Shuffle":"<path d=\"m18 14 4 4-4 4\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>","Sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","BookOpen":"<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>","Clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>","CalendarDays":"<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>","FolderOpen":"<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>","Ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","Heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","Upload":"<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","PenLine":"<path d=\"M13 21h8\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","Moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","Keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","Info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","Eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","EyeOff":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","Telescope":"<path d=\"m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44\"/><path d=\"m13.56 11.747 4.332-.924\"/><path d=\"m16 21-3.105-6.21\"/><path d=\"M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z\"/><path d=\"m6.158 8.633 1.114 4.456\"/><path d=\"m8 21 3.105-6.21\"/><circle cx=\"12\" cy=\"13\" r=\"2\"/>","SearchX":"<path d=\"m13.5 8.5-5 5\"/><path d=\"m8.5 8.5 5 5\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","Inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\"/>","SquareArrowOutUpRight":"<path d=\"M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6\"/><path d=\"m21 3-9 9\"/><path d=\"M15 3h6v6\"/>","Link":"<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/><path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/><path d=\"m9 15 6-6\"/>","ExternalLink":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","CircleAlert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","BookMarked":"<path d=\"M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2\"/><path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/>","FileText":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","ArrowDownUp":"<path d=\"m3 16 4 4 4-4\"/><path d=\"M7 20V4\"/><path d=\"m21 8-4-4-4 4\"/><path d=\"M17 4v16\"/>","Loader":"<path d=\"M12 2v4\"/><path d=\"m16.2 7.8 2.9-2.9\"/><path d=\"M18 12h4\"/><path d=\"m16.2 16.2 2.9 2.9\"/><path d=\"M12 18v4\"/><path d=\"m4.9 19.1 2.9-2.9\"/><path d=\"M2 12h4\"/><path d=\"m4.9 4.9 2.9 2.9\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>","Palette":"<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","Camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","Music2":"<path d=\"m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18\"/><circle cx=\"9\" cy=\"18\" r=\"4\"/>","Gamepad2":"<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/><line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/><line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/><line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/><path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>","Orbit":"<path d=\"M20.341 6.484A10 10 0 0 1 10.266 21.85\"/><path d=\"M3.659 17.516A10 10 0 0 1 13.74 2.152\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><circle cx=\"19\" cy=\"5\" r=\"2\"/><circle cx=\"5\" cy=\"19\" r=\"2\"/>","BookOpenText":"<path d=\"M12 5v16\"/><path d=\"M16 13h2\"/><path d=\"M16 9h2\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/><path d=\"M6 13h2\"/><path d=\"M6 9h2\"/>","Coffee":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","Terminal":"<path d=\"M12 19h8\"/><path d=\"m4 17 6-6-6-6\"/>","Bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","Volume2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>","SquarePause":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\"/><line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\"/>","Pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","Layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","WandSparkles":"<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/><path d=\"m14 7 3 3\"/><path d=\"M5 6v4\"/><path d=\"M19 14v4\"/><path d=\"M10 2v2\"/><path d=\"M7 8H3\"/><path d=\"M21 16h-4\"/><path d=\"M11 3H9\"/>","Highlighter":"<path d=\"m9 11-6 6v3h9l3-3\"/><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"/>","BookA":"<path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/><path d=\"m8 13 4-7 4 7\"/><path d=\"M9.1 11h5.7\"/>","ScanText":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M7 8h8\"/><path d=\"M7 12h10\"/><path d=\"M7 16h6\"/>","Headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>","LibraryBig":"<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M7 3v18\"/><path d=\"M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z\"/>","GalleryHorizontalEnd":"<path d=\"M2 7v10\"/><path d=\"M6 5v14\"/><rect width=\"12\" height=\"18\" x=\"10\" y=\"3\" rx=\"2\"/>"};
 ;
 'use strict'
@@ -392,6 +396,100 @@ function continueBrowsing(){
 }
 ;
 'use strict'
+// The local English model passes through strings containing Chinese. Send it
+// only English prose and keep the original text available to the reader.
+const hasHan=s=>/[\u3400-\u9fff]/.test(s)
+const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》\r\n]+/gu
+function proseIn(run,literals=[]){
+ let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ')
+ for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
+ const words=clean.match(/[A-Za-z]{2,}/g)||[]
+ if(words.length===0)return false
+ if(words.length===1)return /^(?:installation|install|usage|overview|features|download|support|license|examples|documentation|contributing|note|warning|run|use|see|read|build|preview|requirements|setup|important|update|quickstart)$/i.test(words[0])
+ if(/^(?:npm|pnpm|yarn|git|pip|cargo|docker)\s/i.test(clean.trim())&&words.length<=3)return false
+ return words.some(w=>/[a-z]/.test(w))&&!/^(?:Maple Mono|Nerd Fonts?|Visual Studio Code|IntelliJ IDEA|Android Studio|Mac OS|GitHub Actions|GitHub Pages|Source Code Pro)$/i.test(clean.trim())
+}
+function hasEnglishProse(text,literals=[]){
+ if(!text||!/[a-z]{2}/i.test(text))return false
+ if(!hasHan(text))return true
+ for(const m of text.matchAll(mixedRuns))if(proseIn(m[0],literals))return true
+ return false
+}
+function splitLongRun(text){
+ const chunks=[]
+ let rest=text
+ while(rest.length>960){
+  const prefix=rest.slice(0,960)
+  const end=Math.max(prefix.lastIndexOf('. '),prefix.lastIndexOf('! '),prefix.lastIndexOf('? '))
+  const split=end>360?end+1:prefix.lastIndexOf(' ')
+  const cut=split>0?split:960
+  chunks.push(rest.slice(0,cut))
+  rest=rest.slice(cut)
+ }
+ if(rest)chunks.push(rest)
+ return chunks
+}
+async function translateProse(job){
+ const {text,literals}=job
+ const mixed=hasHan(text)
+ const runs=mixed?text.matchAll(mixedRuns):[Object.assign([text],{index:0})]
+ let offset=0,out=''
+ for(const run of runs){
+  const raw=run[0]
+  if(mixed&&!proseIn(raw,literals))continue
+  const body=mixed?raw.trim().replace(/^[|•·\s]+|[|•·\s]+$/g,''):raw.trim()
+  if(!body)continue
+  const start=run.index+raw.indexOf(body)
+  const converted=[]
+  for(const chunk of splitLongRun(body)){
+   if(![...job.targets].some(el=>!el||el.isConnected))return text
+   const source=chunk.trim()
+   if(!source)continue
+   const keep=literals.filter(t=>source.includes(t))
+   let zh=curatedTranslation(source)
+   if(!zh){
+    const alert=source.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i)
+    const sentence=alert?source.slice(alert[0].length):source
+    const tag=alert?({NOTE:'说明',TIP:'提示',IMPORTANT:'重要',WARNING:'警告',CAUTION:'注意'})[alert[1].toUpperCase()]+'。':''
+    const data=sentence?await api('translate',{text:sentence,literals:keep},18000):{text:''}
+    zh=tag+data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
+   }
+   if(!zh||zh===source&&proseIn(source,keep)&&!curatedTranslation(source))return text
+   converted.push(zh)
+  }
+  const end=start+body.length
+  const result=converted.join(' ')
+  const short=result.replace(/[。！？.!?]+$/,'')
+  // Bilingual headings frequently contain the author's exact translation.
+  const duplicate=mixed&&short.length>=2&&hasHan(short)&&(
+   text.slice(end).replace(/^[\s|·•:：—-]+/,'').startsWith(short)||
+   text.slice(0,start).replace(/[\s|·•:：—-]+$/,'').endsWith(short))
+  out+=text.slice(offset,start)+(duplicate?'':result)
+  offset=end
+ }
+ const result=(out+text.slice(offset)).trim()
+ return (mixed?result.replace(/^[\s|·•:：—]+|[\s|·•:：—]+$/g,''):result)||text
+}
+const descriptionText=r=>r.raw||r.desc||''
+function localizedDescription(r){
+ const raw=descriptionText(r)
+ if(!raw)return ''
+ // Preserve hand-written introductions while repairing untranslated snapshots.
+ if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&(r.tip||!hasEnglishProse(r.desc)))return r.desc
+ const reviewed=curatedTranslation(raw)
+ if(reviewed)return reviewed
+ if(r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
+ return cachedSummary(r)||''
+}
+function needTranslation(r){
+ return !localizedDescription(r)&&hasEnglishProse(descriptionText(r))
+}
+function translateDescription(r,node,priority){
+ const raw=descriptionText(r)
+ return translate(raw,node,priority,readmeLiterals(raw,[],r))
+}
+;
+'use strict'
 // Keep foreground work ahead of speculative requests on the local HTTP connection pool.
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const previewJobs=new Map(),quickReads=new Map()
@@ -521,7 +619,7 @@ function primeDiscovery(){
   const scope=walkScope()
   if(!(scope?[scope]:diverse).some(g=>(zonePool(g)||extraByField[g]).rows.length))return
   const r=nextDraw(scope)
-  if(!r?.online)return
+  if(!r)return
   primed=true
   readProject(r,()=>!document.hidden&&inMix()&&walkScope()===scope&&!panel.open,true).catch(()=>{})
  },450)
@@ -530,9 +628,10 @@ function primeDiscovery(){
 const pendingText=[]
 let translating=false
 // The same English sentence may contain different project names or inline code.
-const translationKey=(text,literals)=>JSON.stringify([text,literals])
+const translationKey=(text,literals)=>JSON.stringify(hasHan(text)?[text,literals,'mixed-v2']:[text,literals])
 function cachedSummary(r){
- if(r.raw&&transCache.size)return transCache.get(translationKey(r.raw,readmeLiterals(r.raw,[],r)))
+ const raw=descriptionText(r)
+ if(raw&&transCache.size)return transCache.get(translationKey(raw,readmeLiterals(raw,[],r)))
 }
 function finishText(job,out){
  if(out&&out!==job.text){
@@ -577,8 +676,7 @@ async function processText(){
   let out=text
   if([...job.targets].some(el=>!el||el.isConnected)){
    try{
-    const data=await api('translate',{text,literals:job.literals},18000)
-    out=data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
+    out=await translateProse(job)
     if(job.keep&&pref.keepHistory&&out&&out!==text)translations.put(job.key,{text:out,stored:Date.now()})
    }catch{}
   }
@@ -719,19 +817,22 @@ async function lookupTerm(value){
  return {term:value,key:k,meaning:meaning||'暂无词条，可能是名称或缩写。',ipa,base,form:row?.[3]||'',special:!!domain,extra:domain?(lemma?.[1]||row?.[1]||''):''}
 }
 function sentenceParts(t){
- return Array.from(segments.segment(t),p=>p.segment.trim()).filter(Boolean)
+ const alert=t.match(/^\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i)?.[0]||''
+ const parts=Array.from(segments.segment(t.slice(alert.length)),p=>p.segment.trim()).filter(Boolean)
+ if(alert)parts[0]=(alert+(parts[0]||'')).trim()
+ return parts
 }
 function linesFrom(blocks){
  const out=[]
  for(const [tag,txt,inline=[]] of blocks){
   const t=txt.replace(/\s+([,.:;!?])/g,'$1').replace(/\s+/g,' ').trim()
   if(!t||/[•·|]/.test(t)&&(t.split(/[•·|]/).length>=4)||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
-  const hasEnglish=/[a-z]{3}/i.test(t)&&(!/[一-鿿]/.test(t)||t.replace(/[^a-z]/ig,'').length>50)
   const literals=inline.filter(s=>s.length<=200).slice(0,48)
+  const hasEnglish=hasEnglishProse(t,literals)
   if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish,literals})
   else for(const s of sentenceParts(t)){
    if(s.length<2)continue
-   out.push({tag,text:s,english:/[A-Za-z]{2}/.test(s)&&!/[一-鿿]/.test(s),literals:literals.filter(v=>s.includes(v))})
+   out.push({tag,text:s,english:hasEnglishProse(s,literals),literals:literals.filter(v=>s.includes(v))})
   }
  }
  return out
@@ -761,7 +862,7 @@ function controls(){
 function showReadme(blocks,missing=false){
  let rows=linesFrom(blocks||[])
  const raw=detail.raw||''
- if(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&!/[一-鿿]/.test(raw)){
+ if(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&hasEnglishProse(raw)){
   if(raw)rows=[{tag:'h',text:'项目简介',english:false},...linesFrom([['p',raw]]),...rows]
  }
  const holder=$('#preview')
@@ -782,10 +883,17 @@ async function translateRow(i,el){
  const row=studyBlocks[i],t=row.text
  let zh=row.zh||curatedTranslation(t)
  if(!zh&&t.length<24&&(/^([\w.-]+)$/.test(t)&&t.toLowerCase()===detail.id.split('/')[1].toLowerCase()))zh=t
- if(!zh)zh=await translate(t,el,2,readmeLiterals(t,row.literals,detail))
- if(!el.isConnected)return
- row.zh=zh
+ const literals=readmeLiterals(t,row.literals,detail)
+ const requested=!zh
+ if(requested)zh=await translate(t,el,2,literals)
+ if(!el.isConnected||studyBlocks[i]!==row)return
  el.classList.remove('waiting')
+ if(requested&&zh===t&&proseIn(t,literals)){
+  el.hidden=false
+  el.innerHTML='<span class="translation-fallback">'+e(t)+'</span><button class="text-btn" '+act('retry-line',i)+'>重试翻译</button>'
+  return
+ }
+ row.zh=zh
  el.textContent=zh
  el.hidden=zh===t&&readingMode==='both'
 }
@@ -1005,6 +1113,12 @@ function studyAction(a,v,btn){
  const w=wordIndex.get(v)
  switch(a){
  case 'reader-focus':focusReading();break
+ case 'retry-line':{
+  const line=btn.closest('.zh-line')
+  line.textContent='翻译中…';line.classList.add('waiting')
+  translateRow(Number(v),line)
+  break
+ }
  case 'read-mode':readingMode=v;localStorage.setItem('gg.reader',v);stopAudio();closeLookup();drawText(true);break
  case 'rate':
   speechRate=({1:0.8,0.8:0.65,0.65:1.2})[speechRate]||1
@@ -1070,6 +1184,7 @@ function studyAction(a,v,btn){
 'use strict'
 // Extra glosses take precedence over a general dictionary when reading project pages.
 Object.assign(tech,{
+ 'monospace':'等宽的。等宽字体中的拉丁字符通常占用相同宽度。','monospace font':'等宽字体','ligature':'连字，将相邻字符组合成一个字形。','ligatures':'连字，例如把 -> 显示成一个箭头形的字形。','glyph':'字形','glyphs':'字形','fine-grained':'细粒度的，可以精细控制的','font weight':'字重，字体笔画的粗细','terminal':'终端，在这里指使用命令行的窗口。',
  'key strength':'主要优势；核心长处','lies in':'在于。后面通常接名词或动名词，说明优势或原因所在。','lie in':'在于','take advantage of':'利用；充分发挥','ownership':'所有权；自主掌控权','infrastructure':'基础设施；支撑工作所需的工具和系统','in complete control of':'完全掌控……','in control of':'掌控……','open standards':'开放标准','real-time collaboration':'实时协作','top-tier':'一流的；顶级的','feel at home':'感到自在；对某套工具觉得熟悉、用得顺手。','expressed as':'表示为；以……形式呈现','scale':'规模；缩放。作动词时也可指扩大规模。','ship':'发布、交付产品或功能','shipping':'发布、交付产品或功能','wireframes':'原型线框图，用来描述界面结构与布局。','user experience':'用户体验','set of':'一组；一套','a set of':'一套；一组','feature-packed':'功能丰富的','feature-complete':'功能完备的','focus on':'专注于，后面可以接名词或动名词。','reinvent the wheel':'重复造轮子，比喻从头重做本来就有成熟方案的事。','no strings attached':'不附带任何条件','spaced repetition':'间隔重复，逐渐拉长复习间隔的记忆方法。','designed for':'为……设计；面向……','designed to':'旨在……；设计用途是……','in order to':'为了……','as well as':'以及；也','in addition to':'除……之外还','for example':'例如','built with':'用……构建；基于……开发','compatible with':'与……兼容','works with':'能与……配合使用；支持……','allows you to':'让你可以……','on top of':'在……基础上','with a focus on':'侧重于……','with one click':'只需单击一次；一键','from scratch':'从零开始','end-to-end':'端到端的','end-to-end encrypted':'经过端到端加密的','get started':'开始使用；入门','a number of':'许多；若干','get creative':'发挥创意','contributor':'为项目提供代码、文档等的人','source':'来源；在 source code 中指源代码。','digital painting':'数字绘画','grid':'网格；栅格','stroke':'描边；笔画','path':'路径；矢量图中的线条轨迹','sprite':'精灵图；二维游戏中的图形对象','responsive':'响应式的；能随屏幕大小调整布局的','open':'开放的；打开','data visualization':'数据可视化','motion tracking':'运动跟踪','3d pipeline':'三维制作流程','rigging':'绑定，为模型设置便于控制动作的骨骼等结构。','icon library':'图标库','infinite canvas':'无限画布','local network':'局域网'
 })
 const chunks=Object.keys(tech).filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length)
@@ -1135,6 +1250,26 @@ for(const [en,zh] of [
  ["Precompiled packages for stable releases are available for Windows, macOS and Linux on the latest releases page.","在最新发布页上，可以下载适用于 Windows、macOS 和 Linux 的稳定版预编译软件包。"],
  ["On most Linux distributions, FreeCAD is also directly installable from the software center application.","在大多数 Linux 发行版上，也可以从软件中心直接安装 FreeCAD。"]
 ])reviewed.set(en,zh)
+// Keep the author's alignment detail alongside the English feature list.
+const mapleIntro='Maple Mono: Open source monospace font with round corner, ligatures and Nerd-Font icons for IDE and terminal, fine-grained customization options.'
+const mapleChinese='Maple Mono 是一款开源的圆角等宽字体，支持编程连字，可在开发环境和终端中显示 Nerd Font 图标。'
+reviewed.set(mapleIntro,mapleChinese+'字体细节可按需调整。')
+reviewed.set(mapleIntro+' 带连字和控制台图标的圆角等宽字体，中英文宽度完美2:1，细粒度的自定义选项',mapleChinese+'一个汉字正好占两个英文字母的宽度，字体细节也可按需调整。')
+reviewed.set('Maple Mono','Maple Mono')
+reviewed.set('[!WARNING] This branch hosts V8, which is still under development and has not been officially released.','注意。当前分支是 V8 开发版，尚未正式发布。')
+reviewed.set('For the stable version, use the v7 branch.','如需稳定版，请使用 v7 分支。')
+reviewed.set('🪄 Smart ligatures - Extensive smart ligatures, character variants, OpenType stylistic sets, and built-in status-label ligatures make code easier to read and more expressive.','🪄 智能连字。丰富的连字、字符变体、OpenType 样式集和内置状态标签连字，让代码更易读，也更有表现力。')
+reviewed.set('📏 Three widths - Default, narrow, and slim character widths.','📏 三种字宽可选，分别是默认、窄和超窄。')
+reviewed.set('🔨 Highly customizable - Configure OpenType features, tag ligatures, line height, character width, and weight mapping, or generate a custom font from source.','🔨 支持深度定制。可以配置 OpenType 特性、标签连字、行高、字宽和字重映射，也可以从源码生成自己的字体。')
+reviewed.set('☁️ Rounded glyphs - Rounded throughout, with redesigned @ $ % & Q -> and refined italic connections ( f i j k l x y ).','☁️ 圆角字形。整套字体采用圆角设计，重新设计了 @ $ % & Q -> 等字形，并优化了斜体字母 f i j k l x y 的衔接。')
+reviewed.set('🔣 Extended Unicode coverage - Box-drawing characters, Braille, mathematical operators (U+2200–U+22FF), chess and card symbols, terminal status and progress symbols, and Claude Code loading indicators.','🔣 支持更多 Unicode 字符，包括制表符号、盲文、数学运算符（U+2200–U+22FF）、国际象棋与扑克牌符号、终端状态与进度符号，以及 Claude Code 的加载指示符。')
+reviewed.set('Maple Mono is an open-source monospace font designed to make coding more comfortable and efficient.','Maple Mono 是一款开源等宽字体，旨在让写代码更舒适、更高效。')
+reviewed.set('I created it to improve my own productivity, and hope it helps more people enjoy writing code.','我最初设计它是为了提高自己的工作效率，也希望能让更多人享受写代码的乐趣。')
+reviewed.set('Highlights','主要亮点')
+reviewed.set('Ligatures & Variants','连字与字形变体')
+reviewed.set('✨ Variable weight - Adjust the weight continuously, with carefully refined italic glyphs for flexible typography.','✨ 可变字重。笔画粗细可以连续调整，斜体字形也经过精细打磨，排版更灵活。')
+reviewed.set('🎨 Nerd Font icons - Integrates Nerd Fonts natively for clear, readable interfaces across development tools and terminals.','🎨 内置 Nerd Font 图标，让开发工具和终端的界面更清晰易读。')
+reviewed.set('🀄 CJK with 2:1 alignment - Simplified Chinese, Traditional Chinese, Japanese, and Korean glyphs are exactly twice the Latin width, keeping multilingual text and Markdown tables aligned.','🀄 中日韩文字与拉丁字母按 2∶1 对齐。简体中文、繁体中文、日文和韩文的字形宽度正好是拉丁字母的两倍，让多语言文本和 Markdown 表格保持对齐。')
 function curatedTranslation(t){
  if(reviewed.has(t))return reviewed.get(t)
  const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
@@ -1232,7 +1367,7 @@ function eraseTrail(){
 }
 function snapshot(r){
  const item={id:r.id,group:r.group||'',lang:r.lang||'',stars:r.stars,forks:r.forks,raw:r.raw?.slice(0,400)}
- item.desc=(r.translation||cachedSummary(r)||r.desc||r.raw||'').slice(0,340)
+ item.desc=(localizedDescription(r)||r.desc||r.raw||'').slice(0,340)
  return item
 }
 function appendTrail(r){
@@ -1286,6 +1421,57 @@ function remainingPool(scope=walkScope()){
  const fresh=candidates.some(b=>b.unseen.length)
  return candidates.filter(b=>!fresh||b.unseen.length).map(b=>({group:b.g,rows:fresh?b.unseen:b.items}))
 }
+// Score projects only within the next eligible field. Missing metadata is
+// neutral. Stars and forks have diminishing returns so small tools can win.
+const qualityCache=new WeakMap()
+function qualityScore(r){
+ const day=Math.floor(Date.now()/86400000)
+ const blocks=quickReads.get(r.id)?.info?.blocks
+ const known=qualityCache.get(r)
+ if(known?.day===day&&known.blocks===blocks)return known.value
+ const text=(r.raw||r.desc||'').trim()
+ const logCount=n=>Math.log10(1+Math.max(0,Number(n)||0))
+ let score=Math.min(23,5.6*logCount(r.stars))+Math.min(7,2.6*logCount(r.forks))
+ const push=Date.parse(r.pushed)
+ const age=day-push/86400000
+ score+=!Number.isFinite(push)?4:age<=90?13:age<=365?9:age<=730?4:age<=1460?0:-5
+ if(r.license&&!/^(?:NOASSERTION|NONE|OTHER)$/i.test(r.license))score+=5
+ if(/^https?:\/\//i.test(r.site))score+=6
+ if(r.tip)score+=4
+ score+=Math.min(3,r.topics?.length||0)
+ const length=text.replace(/https?:\/\/\S+/g,'').replace(/[\u3400-\u9fff]/g,'xx').length
+ score+=length>=48?7:length>=20?4:length>=10?1:-5
+ if(blocks?.length){
+  const body=blocks.map(row=>row[1]).join(' ')
+  if(body.length>=360)score+=3
+  if(/\b(?:install\w*|quick ?start|getting started|usage|examples?|documentation|tutorial|demo)\b|安装|文档|示例|教程/i.test(body))score+=3
+ }else if(seededGuides.has(L(r.id).replace('/','--')))score+=6
+ if(r.archived||r.disabled||/\b(?:no longer maintained|deprecated|unmaintained|moved to|archived)\b|停止维护|不再维护|已归档/i.test(text))score-=36
+ if(/\b(?:my first (?:app|project|repo)|hello[- ]world|practice project|test repo(?:sitory)?|work in progress|wip|toy project)\b|练手项目|课程作业|测试仓库/i.test(text))score-=20
+ qualityCache.set(r,{day,blocks,value:score})
+ return score
+}
+function qualityPick(rows){
+ if(rows.length===1)return rows[0]
+ const ranked=rows.map(row=>({row,score:qualityScore(row)})).sort((a,b)=>b.score-a.score)
+ const best=ranked[0].score
+ // Reserve a small part of the draw for active projects outside the
+ // leaders, provided they have a license and a public site or guide.
+ if(rows.length>3&&Math.random()<0.16){
+  const since=Date.now()-365*86400000
+  const alternatives=ranked.filter(({row:r,score})=>
+   score>=Math.max(34,best-26)&&score<best-5&&Date.parse(r.pushed)>=since&&
+   r.license&&!/^(?:NOASSERTION|NONE|OTHER)$/i.test(r.license)&&
+   (/^https?:\/\//i.test(r.site)||seededGuides.has(L(r.id).replace('/','--'))))
+  if(alternatives.length)return alternatives[Math.floor(Math.random()*alternatives.length)].row
+ }
+ // Weight a changing shortlist instead of replaying a fixed top chart.
+ const pool=ranked.slice(0,Math.max(3,Math.ceil(Math.sqrt(rows.length)))).filter(x=>best-x.score<=15)
+ const weights=pool.map(x=>Math.exp((x.score-best)/8))
+ let cursor=Math.random()*weights.reduce((n,v)=>n+v,0)
+ for(let i=0;i<pool.length;i++)if((cursor-=weights[i])<=0)return pool[i].row
+ return pool[0].row
+}
 function nextDraw(scope){
  if(plannedDraw?.scope===scope&&!dealtIDs.has(L(plannedDraw.item.id)))return plannedDraw.item
  const bins=remainingPool(scope)
@@ -1293,13 +1479,10 @@ function nextDraw(scope){
  const recent=trail.recent
  const min=Math.min(...bins.map(b=>recent.indexOf(b.group)))
  const options=bins.filter(b=>recent.indexOf(b.group)===min)
- const fresh=options.filter(b=>b.rows.some(r=>r.online))
- const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
- const bin=pick(fresh.length?fresh:options)
+ const bin=options[Math.floor(Math.random()*options.length)]
  const focused=zone?.name===scope&&zone.focus?bin.rows.filter(zone.focus):[]
  const choices=focused.length?focused:bin.rows
- const online=choices.filter(r=>r.online)
- const item=pick(online.length?online:choices)
+ const item=qualityPick(choices)
  plannedDraw={scope,item}
  return item
 }
@@ -1578,7 +1761,7 @@ const activeKey=()=>key()+(lang?'|'+lang:'')
 const fullList=()=>unique([...db.collection,...liveRows(),...(zone?.pool?.rows||[]),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
 const record=id=>detail?.id===id?detail:shown.find(r=>r.id===id)||features.find(r=>r.id===id)||fullList().find(r=>r.id===id)
 const label=r=>r.title||r.id.split('/')[1]
-const summary=r=>(pref.english?r.raw:'')||r.translation||cachedSummary(r)||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
+const summary=r=>(pref.english?r.raw:localizedDescription(r))||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
 function toast(msg){
  const root=panel.open?panel:modal.open?modal:document.body
  const t=root.querySelector(':scope > .toast')||Object.assign(document.createElement('div'),{className:'toast'})
@@ -1644,14 +1827,13 @@ function applyTheme(){
  document.documentElement.dataset.theme=pref.theme
  document.documentElement.classList.toggle('still',!pref.motion)
 }
-function needTranslation(r){return !pref.english&&!r.translation&&r.raw&&r.raw===r.desc&&/[A-Za-z]{3}/.test(r.raw)&&!/[一-鿿]/.test(r.raw)}
 const observer=new IntersectionObserver(entries=>entries.forEach(async ent=>{
  if(!ent.isIntersecting)return
  const node=ent.target
  observer.unobserve(node)
  const r=shown.find(r=>r.id===node.dataset.summary)
- if(!r||!needTranslation(r))return
- const translated=await translate(r.raw,node,1,readmeLiterals(r.raw,[],r))
+ if(!r||pref.english||!needTranslation(r))return
+ const translated=await translateDescription(r,node,1)
  if(!pref.english&&node.isConnected)node.textContent=translated
 }),{rootMargin:'180px'})
 function avatar(r){
@@ -1923,6 +2105,12 @@ function searchUI(open=true){
  })
  suggest.scrollTop=0
  watchImages(suggest)
+ if(!pref.english)suggest.querySelectorAll('[data-a=suggest] .who>span').forEach((node,i)=>{
+  const r=matches[i]
+  if(r&&needTranslation(r))translateDescription(r,node,1).then(text=>{
+   if(node.isConnected&&!pref.english&&text!==descriptionText(r))node.textContent=text
+  })
+ })
 }
 function searchKeys(evt){
  if(evt.isComposing||evt.keyCode===229||!db)return
@@ -2019,28 +2207,41 @@ function notes(){
  $('#notes').hidden=!v
 }
 function updateDescription(){
- const text=summary(detail)
- if(!showOriginal)$('#project-text').textContent=text
- $('#show-source').hidden=!detail.raw||detail.raw===text
+ const raw=descriptionText(detail),zh=localizedDescription(detail)
+ const btn=$('#show-source')
+ $('#project-text').textContent=(showOriginal?raw:zh)||raw||summary(detail)
+ btn.hidden=!(zh&&zh!==raw)&&!needTranslation(detail)
+ btn.disabled=summaryPending
+ btn.textContent=summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'重试翻译'
 }
-function about(there){
+async function loadDescription(){
+ if(summaryPending||showOriginal||!needTranslation(detail))return
+ const r=detail,node=$('#project-text'),source=descriptionText(detail)
+ summaryPending=true;updateDescription()
+ const result=await translateDescription(r,node,3)
+ if(r!==detail||!node.isConnected)return
+ summaryPending=false
+ if(source!==descriptionText(r)){updateDescription();loadDescription();return}
+ if(result!==source&&hasHan(result))r.translation=result
+ updateDescription()
+}
+function about(){
  const r=detail
  $('#project-stats').innerHTML=stats(r,false)+(r.license&&r.license!=='NOASSERTION'?'<span class="license">'+e(r.license)+'</span>':'')
  $('#project-actions').innerHTML=panelActions(r)
  $('#topics').innerHTML=(r.topics||[]).slice(0,6).map(t=>'<button '+act('topic',t)+'>'+e(t)+'</button>').join('')
- if(there)updateDescription()
- else $('#show-source').hidden=!r.raw||r.raw===summary(r)
+ updateDescription()
 }
-let showOriginal=false,readyBlocks=null
+let showOriginal=false,summaryPending=false,readyBlocks=null
 async function showProject(r,retry=false){
- cleanupReader();showOriginal=false;readyBlocks=null
+ cleanupReader();showOriginal=!!pref.english;summaryPending=false;readyBlocks=null
  const g=++previewGen
  detail={...r}
  const name=r.id.split('/')[1],owner=r.id.split('/')[0]
  panel.innerHTML='<div class="paneltop row">'+(randomMode?trailBar():'<div class="row">'+panelKey('prev','ChevronLeft','上一个项目','K')+
  '<span>'+(followingList?'第 '+(pos+1)+' 个':(pos+1)+' / '+browse.length)+'</span>'+panelKey('next','ChevronRight','下一个项目','J')+'</div>')+(randomMode||followingList?streamBadge():'')+panelKey('dismiss','X','关闭','Esc')+'</div>'+
  '<div class="stream-wait" role="status" hidden></div><div class="panelbody"><div class="by">'+avatar(r)+'<div class="who"><span>'+e(owner)+'</span><h2>'+e(name)+'</h2></div></div>'+
- '<p id="project-text">'+e(summary(r))+'</p><button class="text-btn" id="show-source" '+act('original')+' hidden>查看原文</button><div id="project-stats" class="row"></div><div id="topics"></div>'+
+ '<p id="project-text"></p><button class="text-btn" id="show-source" '+act('original')+' hidden>查看原文</button><div id="project-stats" class="row"></div><div id="topics"></div>'+
  '<div id="project-actions" class="row"></div>'+
  (r.tip?'<div class="tip"><strong>'+ico('Sparkles',17)+'可以这样玩</strong><p>'+e(r.tip)+'</p></div>':'')+
  '<div id="notes"></div><section class="readme"><div class="readme-bar row"><strong>'+ico('BookOpen',18)+'README</strong><button class="text-btn" id="readme-focus" aria-keyshortcuts="E" '+act('reader-focus')+' hidden>'+focusLabel(false)+'</button></div><div id="reader-controls"></div>'+
@@ -2052,8 +2253,8 @@ async function showProject(r,retry=false){
  if(!panel.open)panel.showModal()
  watchImages(panel);warmNext(g)
  if(randomMode||followingList)refreshStatus()
- if(pref.keepHistory)persist('view',{row:{...r,translation:r.translation||cachedSummary(r)}})
- if(needTranslation(r))translate(r.raw,$('#project-text'),3,readmeLiterals(r.raw,[],r)).then(v=>{if(g===previewGen){detail.translation=v;updateDescription()}})
+ if(pref.keepHistory)persist('view',{row:{...r,translation:localizedDescription(r)||undefined}})
+ loadDescription()
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
   if(current()&&r.raw)showReadme([],'loading')
@@ -2065,8 +2266,8 @@ async function showProject(r,retry=false){
   for(const k of ['stars','forks','site','license','topics']){
    if((info[k]||info[k]===0)&&info[k]!==detail[k]){detail[k]=info[k];changed=true}
   }
-  if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true}
-  if(changed)about(true)
+  if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true;loadDescription()}
+  if(changed)about()
   if(studyBlocks.length&&($('#lookup')||playing||!window.getSelection()?.isCollapsed)){
    readyBlocks=info.blocks
    const notice=$('#preview .read-tip')
@@ -2083,7 +2284,7 @@ async function toggleSave(id){
  const r=record(id)
  if(!r)return
  const v=saved(id)
- const row={...r,translation:r.translation||cachedSummary(r)}
+ const row={...r,translation:localizedDescription(r)||undefined}
  if(!await persist(v?'unsave':'save',{row}))return
  toast(v?'已取消收藏':'已存入收藏夹')
  if(panel.open&&detail.id===id){about();notes()}
@@ -2168,9 +2369,8 @@ function onAction(a,v,btn){
  case 'reset':lang='';group='';loadFeed();break
  case 'show-all':prefs({unread:false});redraw(true);break
  case 'original':
-  showOriginal=!showOriginal
-  $('#project-text').textContent=showOriginal?detail.raw:summary(detail)
-  btn.textContent=showOriginal?'显示中文':'查看原文'
+  showOriginal=!showOriginal&&!!localizedDescription(detail)
+  updateDescription();loadDescription()
   break
  case 'menu':showMenu(btn,v);break
  case 'option':choose(v);break
