@@ -1,4 +1,8 @@
-"""Small CPU-only, local OPUS-MT en -> zh bridge. Never sends text to a translation service."""
+"""在本机 CPU 上用 OPUS-MT 将英文翻译成中文。
+
+render 是翻译入口，模型在需要时加载。缓存键包含原文和需要原样保留的
+片段，因此同一句话在不同代码上下文中可以得到不同译文。
+"""
 from pathlib import Path
 import os, sys, re, threading
 from functools import lru_cache
