@@ -96,7 +96,7 @@
   "grocy/grocy": {"level": "config"},
   "tandoorrecipes/recipes": {"level": "config"},
   "home-assistant/core": {"level": "config", "download": "https://www.home-assistant.io/installation/"},
-  "actualbudget/actual": {"level": "config", "download": "https://actualbudget.org/"},
+  "actualbudget/actual": {"level": "install", "download": "https://actualbudget.org/download", "note": "可以先装桌面版在本机记账。跨设备同步需要另外配置服务。"},
   "fastfetch-cli/fastfetch": {"level": "config", "note": "安装后在终端里运行，查看电脑的软硬件信息。"},
   "mermaid-js/mermaid": {"level": "code", "demo": "https://mermaid.live/", "note": "在左侧修改示例文字，右侧就能看到图表变化。"},
   "highlightjs/highlight.js": {"level": "code", "demo": "https://highlightjs.org/demo"},

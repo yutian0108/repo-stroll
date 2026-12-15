@@ -1,0 +1,509 @@
+[
+  {
+    "name": "画流程图",
+    "terms": "画流程 流程图 流程示意 业务流程 工作流程图 思维导图 架构图 关系图 拓扑图 流程画 图示 flowchart flow-chart diagram mind-map",
+    "topics": "flowchart diagram-editor whiteboard",
+    "instead": "visio processon draw.io",
+    "picks": {
+      "jgraph/drawio": "拖动现成图形和连接线，适合整理正式流程。",
+      "excalidraw/excalidraw": "先画出几步手绘草图，适合边讨论边改。",
+      "tldraw/tldraw": "在无限画布上摆放形状，适合快速梳理关系。",
+      "mermaid-js/mermaid": "用文字写出节点和连线，便于反复修改。"
+    }
+  },
+  {
+    "name": "在线白板",
+    "terms": "白板 头脑风暴 手绘草图 协作画图 一起画 简单画图 画草图 whiteboard brainstorming",
+    "topics": "whiteboard collaborative-whiteboard drawing-app",
+    "instead": "miro figjam",
+    "picks": {
+      "excalidraw/excalidraw": "画出手绘风草图，和同伴一起补充想法。",
+      "tldraw/tldraw": "在无限画布上整理文字、图片和形状。",
+      "jgraph/drawio": "需要规整的方框和箭头时可以从模板开始。"
+    }
+  },
+  {
+    "name": "设计界面",
+    "terms": "画原型 界面设计 设计界面 网页原型 交互原型 设计原型 做原型 原型图 ui设计 设计ui 设计网页 网页设计 产品原型 wireframe ui-design prototyping",
+    "topics": "prototyping ui-design design-tools",
+    "instead": "figma sketch 墨刀 axure",
+    "picks": {
+      "penpot/penpot": "制作界面组件和交互原型，适合多人协作。",
+      "excalidraw/excalidraw": "用手绘线框快速讨论页面布局。",
+      "tldraw/tldraw": "在白板上摆出页面，先确定信息层级。"
+    }
+  },
+  {
+    "name": "制作海报",
+    "terms": "海报 平面设计 封面设计 做封面 做宣传图 做宣传单 编辑矢量图 画矢量图 设计logo 画logo 设计标志 vector-editor poster-design",
+    "topics": "vector-graphics svg-editor graphic-design",
+    "instead": "canva 可画 illustrator coreldraw",
+    "picks": {
+      "graphiteeditor/graphite": "浏览器里编辑矢量图形，适合快速试构图。",
+      "inkscape/inkscape": "用路径和文字精细排版，适合制作矢量海报。",
+      "kde/krita": "配合笔刷和图层绘制插画风封面。"
+    }
+  },
+  {
+    "name": "绘画插画",
+    "terms": "数字绘画 板绘 画插画 画漫画 数位板 画笔 绘画 画画 插画 手绘 数字画 digital-painting paint-app",
+    "topics": "digital-painting painting drawing",
+    "instead": "procreate clip-studio-paint",
+    "picks": {
+      "kde/krita": "用笔刷和图层在数位板上创作。",
+      "graphiteeditor/graphite": "在浏览器里画可缩放的矢量图。",
+      "inkscape/inkscape": "用曲线和形状拼出干净的轮廓。",
+      "excalidraw/excalidraw": "画手绘风小图，适合先试草稿。"
+    }
+  },
+  {
+    "name": "像素画",
+    "terms": "像素画 像素动画 像素风 像素角色 游戏精灵 sprite-editor pixel-art pixelart",
+    "topics": "pixel-art pixel-editor sprite-editor",
+    "instead": "aseprite",
+    "picks": {
+      "aseprite/aseprite": "专门制作像素角色和逐帧动画，预编译版本收费。",
+      "kde/krita": "用像素笔刷绘制小尺寸图案。",
+      "orama-interactive/pixelorama": "从像素笔刷开始，逐帧制作角色动作。"
+    }
+  },
+  {
+    "name": "找图标",
+    "terms": "图标 icon图标 图标库 矢量图标 下载图标 svg图标 icons icon-set",
+    "topics": "icons icon-pack svg-icons",
+    "instead": "iconfont font-awesome",
+    "picks": {
+      "lucide-icons/lucide": "一套风格统一的线条图标，适合界面设计。",
+      "tabler/tabler-icons": "浏览不同场景的轮廓图标。",
+      "tailwindlabs/heroicons": "在实心和线框风格之间挑选。",
+      "simple-icons/simple-icons": "适合需要品牌标志的场景。"
+    }
+  },
+  {
+    "name": "找字体",
+    "terms": "下载字体 找字体 字体库 设计字体 字体设计 造字 改字体 font-editor typography",
+    "topics": "fonts typeface font-editor",
+    "instead": "字由",
+    "picks": {
+      "google/fonts": "先输入自己的文字预览不同字体。",
+      "fontforge/fontforge": "自己调整字形和字距，适合字体设计。"
+    }
+  },
+  {
+    "name": "照片调色",
+    "terms": "给照片调色 调色 照片处理 修图 修照片 修个图 图片编辑 编辑照片 美化照片 相片后期 修相片 摄影后期 照片后期 图片后期 胶片色 raw处理 photo-editor photo-editing raw-editor retouch",
+    "topics": "photo-editing photo-editor raw-image-processing",
+    "instead": "lightroom lr photoshop ps 醒图 泼辣修图",
+    "picks": {
+      "darktable-org/darktable": "批量调整曝光和色彩，保留相机原始文件。",
+      "rawtherapee/rawtherapee": "细调 RAW 文件的色彩和细节，适合精修单张照片。",
+      "kde/krita": "需要手工绘制、蒙版或图层合成时可以试试。",
+      "viliusle/minipaint": "在浏览器里裁剪、调色和处理图层，无需安装。",
+      "cybertimon/rapidraw": "用显卡加速 RAW 照片的编辑，保留原始图像。"
+    }
+  },
+  {
+    "name": "管理照片",
+    "terms": "相册 图库管理 管理照片 整理照片 照片管理 照片备份 备份照片 家庭照片 相片管理 手机照片 photo-library photo-management photo-backup",
+    "topics": "photo-management photo-gallery photo-album",
+    "instead": "google-photos 谷歌相册 icloud-photos",
+    "picks": {
+      "immich-app/immich": "把手机照片备份到自己的服务器，可以先看公开演示。",
+      "photoprism/photoprism": "按地点和内容整理照片，适合已有的大图库。",
+      "nomacs/nomacs": "从电脑文件夹快速浏览和挑选照片。"
+    }
+  },
+  {
+    "name": "视频剪辑",
+    "terms": "剪视频 剪辑视频 剪辑 vlog剪辑 视频剪辑 剪片 剪个视频 剪短视频 剪vlog 做视频 视频编辑 制作视频 视频拼接 视频裁剪 后期剪辑 video-editor edit-video video-editing",
+    "topics": "video-editing video-editor non-linear-editing",
+    "instead": "剪映 capcut premiere premiere-pro pr 达芬奇 final-cut-pro",
+    "picks": {
+      "kde/kdenlive": "多轨时间线适合把画面、配音和字幕剪在一起。",
+      "openshot/openshot-qt": "先把素材拖上时间线，再剪掉多余片段。",
+      "blender/blender": "适合把 3D 动画和视频放在同一个创作流程里。"
+    }
+  },
+  {
+    "name": "视频防抖",
+    "terms": "视频防抖 防抖 稳定视频 稳像 画面抖动 稳定画面 video-stabilization",
+    "topics": "video-stabilization gyroflow",
+    "instead": "reelsteady",
+    "picks": {
+      "gyroflow/gyroflow": "结合相机运动数据稳定画面，可以先看对比动图。"
+    }
+  },
+  {
+    "name": "视频转码",
+    "terms": "压缩视频 视频压缩 视频转码 视频转换 视频转格式 视频体积 视频变小 视频瘦身 转成mp4 转mp4 video-converter video-compression transcode",
+    "topics": "video-transcoding video-converter video-compression",
+    "instead": "格式工厂",
+    "picks": {
+      "handbrake/handbrake": "选择预设，把大视频转成更适合分享的格式。",
+      "kde/kdenlive": "剪掉不需要的片段后再用导出设置控制体积。"
+    }
+  },
+  {
+    "name": "录屏直播",
+    "terms": "录屏 录屏幕 录制屏幕 录电脑屏幕 屏幕录制 录制课程 录课 游戏录像 推流 直播软件 屏幕录像 screen-recording screen-recorder livestream",
+    "topics": "screen-recorder screen-recording streaming-video",
+    "instead": "bandicam camtasia",
+    "picks": {
+      "obsproject/obs-studio": "同时录制屏幕、麦克风和摄像头，可以切换不同场景。"
+    }
+  },
+  {
+    "name": "语音转文字",
+    "terms": "音频转文字 录音转文字 语音转文字 语音转写 录音识别 语音识别 视频转文字 转录音频 会议转写 自动字幕 生成字幕 自动加字幕 识别字幕 字幕生成 speech-to-text transcription automatic-subtitles",
+    "topics": "speech-to-text speech-recognition subtitles",
+    "instead": "讯飞听见",
+    "picks": {
+      "openai/whisper": "识别录音中的语音，生成带时间信息的转写文本。",
+      "ggml-org/whisper.cpp": "适合尝试在本机用较轻的运行环境转写录音。"
+    }
+  },
+  {
+    "name": "编辑音频",
+    "terms": "剪音频 音频剪辑 录音 音频编辑 剪音乐 剪播客 去噪 消除噪音 降噪 人声处理 audio-editor audio-editing podcast",
+    "topics": "audio-editor audio-editing noise-reduction",
+    "instead": "audition au",
+    "picks": {
+      "audacity/audacity": "录制和剪切波形，适合清理播客中的杂音和停顿。",
+      "tenacityteam/tenacity": "用多轨视图编辑录音，适合整理人声素材。"
+    }
+  },
+  {
+    "name": "编曲作曲",
+    "terms": "做音乐 编曲 作曲 写歌 制作伴奏 做伴奏 做节奏 做电子音乐 编音乐 打鼓 daw music-production beat-maker",
+    "topics": "daw sequencer music-production",
+    "instead": "fl-studio ableton garageband",
+    "picks": {
+      "lmms/lmms": "用音序器和虚拟乐器编出一段旋律。",
+      "hydrogen-music/hydrogen": "专注鼓点，适合先搭一段节奏。",
+      "musescore/musescore": "用五线谱写旋律并试听。",
+      "vcvrack/rack": "连接模块，探索合成器音色。",
+      "sonic-pi-net/sonic-pi": "用几行代码循环播放旋律。"
+    }
+  },
+  {
+    "name": "打谱制谱",
+    "terms": "写乐谱 打谱 制谱 五线谱 画乐谱 写谱子 曲谱 sheet-music music-notation",
+    "topics": "music-notation sheet-music score-editor",
+    "instead": "sibelius",
+    "picks": {
+      "musescore/musescore": "在五线谱上输入音符，写好后直接试听。"
+    }
+  },
+  {
+    "name": "播放音乐",
+    "terms": "听歌 音乐播放器 本地音乐 音乐库 audio-player music-player",
+    "topics": "music-player audio-player",
+    "instead": "foobar2000",
+    "picks": {
+      "strawberrymusicplayer/strawberry": "管理电脑中的本地专辑和播放列表。",
+      "clementine-player/clementine": "整理音乐库，按歌手或专辑浏览。",
+      "mixxxdj/mixxx": "适合需要对拍和现场混音的播放场景。"
+    }
+  },
+  {
+    "name": "家庭影音",
+    "terms": "家庭影院 媒体服务器 家庭影音 媒体库 私人影院 电影库 media-server home-theater",
+    "topics": "media-server home-theater",
+    "instead": "plex emby",
+    "picks": {
+      "jellyfin/jellyfin": "把自己的影音文件整理成多设备可看的媒体库。"
+    }
+  },
+  {
+    "name": "跨设备传文件",
+    "terms": "传文件 传输文件 传照片 互传 传到电脑 文件传输 文件共享 传给手机 发文件 局域网传文件 file-transfer send-files",
+    "topics": "file-transfer file-sharing local-network",
+    "instead": "airdrop 隔空投送 微信文件传输助手",
+    "picks": {
+      "localsend/localsend": "手机和电脑连上同一局域网，直接互传文件。",
+      "rclone/rclone": "适合需要通过命令行在本地和云端同步文件的场景。"
+    }
+  },
+  {
+    "name": "做笔记",
+    "terms": "记笔记 做笔记 写笔记 笔记 笔记软件 知识库 知识管理 笔记工具 笔记本 个人知识 写日记 note-taking knowledge-base notes-app",
+    "topics": "note-taking knowledge-base markdown-editor",
+    "instead": "notion obsidian 印象笔记 evernote 语雀 onenote 飞书文档",
+    "picks": {
+      "toeverything/affine": "把文字笔记和白板放在一起，适合从草图整理思路。",
+      "appflowy-io/appflowy": "用文档和表格组织资料，适合规划项目。",
+      "laurent22/joplin": "用笔记本和标签保存资料，支持 Markdown。",
+      "zim-desktop-wiki/zim-desktop-wiki": "用互相链接的页面搭个人维基。"
+    }
+  },
+  {
+    "name": "背单词",
+    "terms": "背单词 记单词 单词卡 记忆卡 复习单词 间隔重复 间隔复习 闪卡 学英语 练英语 学英文 英语学习 flashcards spaced-repetition",
+    "topics": "flashcards spaced-repetition language-learning",
+    "instead": "quizlet 百词斩 墨墨背单词",
+    "picks": {
+      "ankitects/anki": "把单词放进例句，按记忆间隔复习卡片。",
+      "goldendict/goldendict": "用本地词典查生词，适合阅读时快速核对词义。",
+      "languagetool-org/languagetool": "检查自己写的英文句子，练习拼写和语法。"
+    }
+  },
+  {
+    "name": "查词纠错",
+    "terms": "查词 词典 查单词 语法纠错 检查语法 拼写检查 英文润色 grammar-checker dictionary",
+    "topics": "grammar-checker dictionary spell-checker",
+    "instead": "grammarly 有道词典",
+    "picks": {
+      "languagetool-org/languagetool": "粘贴短文，检查语法和拼写。",
+      "goldendict/goldendict": "配置词库，离线查阅词义。"
+    }
+  },
+  {
+    "name": "阅读电子书",
+    "terms": "电子书 看小说 读小说 看书 阅读器 读书 epub ebook-reader",
+    "topics": "ebook-reader epub-reader ebook",
+    "instead": "kindle 多看阅读",
+    "picks": {
+      "kovidgoyal/calibre": "管理书库、转换格式，再发到阅读设备。",
+      "koreader/koreader": "适合电子墨水屏和移动端阅读。",
+      "johnfactotum/foliate": "在 Linux 上专心阅读 EPUB。"
+    }
+  },
+  {
+    "name": "论文管理",
+    "terms": "文献管理 管理文献 整理论文 论文管理 参考文献 文献引用 论文引用 citation-manager reference-manager",
+    "topics": "reference-manager bibliography citation",
+    "instead": "endnote mendeley",
+    "picks": {
+      "zotero/zotero": "保存论文和网页来源，写作时插入引用。"
+    }
+  },
+  {
+    "name": "记账预算",
+    "terms": "记账 记帐 家庭开支 个人财务 支出管理 预算管理 收支管理 算预算 budgeting expense-tracker",
+    "topics": "budgeting expense-tracker personal-finance",
+    "instead": "随手记 ynab",
+    "picks": {
+      "actualbudget/actual": "按类别为每笔支出分配预算，复盘日常开销。"
+    }
+  },
+  {
+    "name": "时间管理",
+    "terms": "时间管理 记录时间 时间追踪 统计时间 记录工时 时间都去哪 屏幕时间 time-tracking time-tracker",
+    "topics": "time-tracking time-tracker productivity-tracker",
+    "instead": "rescuetime toggl",
+    "picks": {
+      "activitywatch/activitywatch": "在本地记录应用使用时长，回顾一天的时间分配。",
+      "super-productivity/super-productivity": "把任务清单和耗时记录放在一起，方便回顾一天。"
+    }
+  },
+  {
+    "name": "项目管理",
+    "terms": "待办 清单管理 管理任务 任务管理 项目管理 规划任务 做计划 看板 todo-list kanban task-manager",
+    "topics": "task-management kanban todo-list",
+    "instead": "trello asana todoist",
+    "picks": {
+      "appflowy-io/appflowy": "用表格和看板跟踪项目进度。",
+      "toeverything/affine": "在文档中组织计划，也可以用白板梳理任务。",
+      "laurent22/joplin": "为每个项目建笔记本，记录未完成的事项。",
+      "super-productivity/super-productivity": "按任务规划当天的时间，并记录用时。"
+    }
+  },
+  {
+    "name": "做菜食谱",
+    "terms": "菜谱 食谱 厨房管理 做菜 购物清单 家庭库存 冰箱管理 recipe-manager",
+    "topics": "recipe-manager meal-planner recipes",
+    "instead": "",
+    "picks": {
+      "tandoorrecipes/recipes": "整理食谱并安排每周菜单。",
+      "grocy/grocy": "记录家中库存，按消耗情况规划采购。"
+    }
+  },
+  {
+    "name": "看星空",
+    "terms": "看星星 看星空 认星座 观星 天文模拟 星座 星图 看星座 认识星空 planetarium stargazing",
+    "topics": "planetarium sky-map astronomy",
+    "instead": "star-walk",
+    "picks": {
+      "stellarium/stellarium": "设定地点和时间，看看今晚能找到哪些星座。",
+      "celestiaproject/celestia": "从地球飞到其他天体，感受行星之间的距离。",
+      "kde/kstars": "适合需要详细星图和观测规划的人。"
+    }
+  },
+  {
+    "name": "数据可视化",
+    "terms": "数据可视化 数据图表 做图表 画图表 柱状图 折线图 饼图 数据大屏 图表库 data-visualization charts",
+    "topics": "data-visualization charting charts",
+    "instead": "tableau power-bi",
+    "picks": {
+      "apache/echarts": "选一张图表示例，改数据后立即看效果。",
+      "matplotlib/matplotlib": "用 Python 绘制科研图表，适合重复生成同一套图。",
+      "owid/owid-grapher": "直接探索公开数据图表，适合参考呈现方式。"
+    }
+  },
+  {
+    "name": "制作地图",
+    "terms": "做地图 画地图 制作地图 地理信息 地图可视化 地图编辑 gis mapping",
+    "topics": "gis mapping map-editor",
+    "instead": "arcgis",
+    "picks": {
+      "qgis/qgis": "导入地理数据，制作带多个图层的专题地图。",
+      "openstreetmap/id": "在网页上参与开放地图的编辑。",
+      "maplibre/maplibre-gl-js": "把可缩放的交互地图嵌进网页。"
+    }
+  },
+  {
+    "name": "三维建模",
+    "terms": "建模 三维建模 3d建模 3d模型 三维模型 3d打印 建模软件 做模型 建模工具 工业设计 cad 3d-modeling",
+    "topics": "3d-modeling cad 3d-printing",
+    "instead": "maya 3ds-max sketchup solidworks autocad",
+    "picks": {
+      "blender/blender": "从建模、材质到渲染，适合创作立体场景。",
+      "freecad/freecad": "用尺寸和约束设计零件，适合机械和打印模型。",
+      "openscad/openscad": "用参数和代码生成几何模型。"
+    }
+  },
+  {
+    "name": "制作动画",
+    "terms": "做动画 制作动画 动画制作 3d动画 三维动画 数学动画 动态图形 代码动画 animation-maker",
+    "topics": "animation motion-graphics creative-coding",
+    "instead": "after-effects",
+    "picks": {
+      "blender/blender": "为三维物体设置关键帧，渲染完整的动画片段。",
+      "kde/krita": "用逐帧绘画制作二维动画。",
+      "manimcommunity/manim": "用代码演示数学公式和几何变化。",
+      "processing/p5.js": "在网页里给图形加上互动和运动。"
+    }
+  },
+  {
+    "name": "开发游戏",
+    "terms": "做游戏 制作游戏 游戏开发 游戏引擎 写游戏 做个游戏 2d游戏 3d游戏 game-engine game-development",
+    "topics": "game-engine game-development 2d-game-engine",
+    "instead": "unity unreal",
+    "picks": {
+      "godotengine/godot": "在带场景编辑器的环境中制作 2D 或 3D 游戏。",
+      "love2d/love": "用 Lua 写一个轻量的二维游戏。",
+      "pixijs/pixijs": "用 JavaScript 制作浏览器里的互动图形。"
+    }
+  },
+  {
+    "name": "学编程",
+    "terms": "学编程 学代码 学前端 编程入门 学习编程 网页开发入门 学写代码 learn-to-code learn-programming",
+    "topics": "learn-to-code programming-tutorial learn-programming",
+    "instead": "",
+    "picks": {
+      "freecodecamp/freecodecamp": "在浏览器里跟着课程写代码和做练习。",
+      "mdn/content": "边读中文文档边核对网页技术的用法。",
+      "processing/p5.js": "写几行代码就能看到画面变化，适合用图形入门。"
+    }
+  },
+  {
+    "name": "编辑代码",
+    "terms": "代码编辑器 写代码 编辑代码 编辑器写代码 编程工具 code-editor text-editor",
+    "topics": "code-editor text-editor ide",
+    "instead": "sublime-text vim cursor",
+    "picks": {
+      "microsoft/vscode": "可以先用网页编辑文件，再按需安装桌面版。",
+      "neovim/neovim": "适合自定义键盘工作流的终端用户。",
+      "helix-editor/helix": "通过选择和命令在终端中编辑代码。",
+      "microsoft/monaco-editor": "适合在自己的网页里嵌入代码编辑器。"
+    }
+  },
+  {
+    "name": "本地运行大模型",
+    "terms": "本地大模型 本地跑大模型 本地部署大模型 本地运行大模型 离线大模型 本地ai 本地跑ai 本地运行ai local-llm",
+    "topics": "local-llm llm-inference ollama",
+    "instead": "lm-studio",
+    "picks": {
+      "ollama/ollama": "下载模型后在自己的电脑上试用，先确认内存和磁盘空间。",
+      "huggingface/transformers": "适合用代码配置模型和推理流程。"
+    }
+  },
+  {
+    "name": "生成图片",
+    "terms": "ai画图 用ai画画 ai生成图片 图片生成 生成图片 文本生成图片 文字生成图片 ai作图 文生图 ai绘画 text-to-image image-generation",
+    "topics": "text-to-image image-generation stable-diffusion",
+    "instead": "midjourney 即梦",
+    "picks": {
+      "comfy-org/comfyui": "用节点连接模型和采样步骤，观察参数如何影响出图。",
+      "huggingface/transformers": "适合需要自己编写推理流程的开发者。"
+    }
+  },
+  {
+    "name": "远程桌面",
+    "terms": "远程桌面 远程控制电脑 远程协助 remote-desktop",
+    "topics": "remote-desktop remote-support",
+    "instead": "向日葵 teamviewer anydesk",
+    "picks": {
+      "rustdesk/rustdesk": "在已授权的设备之间连接桌面，适合远程协助。"
+    }
+  },
+  {
+    "name": "文件管理",
+    "terms": "管理文件 整理文件 文件管理器 重命名 批量改名 资源管理器 file-manager",
+    "topics": "file-manager file-explorer batch-rename",
+    "instead": "资源管理器",
+    "picks": {
+      "files-community/files": "用标签页和多窗格在 Windows 上整理文件。",
+      "microsoft/powertoys": "用批量重命名工具整理文件名。"
+    }
+  },
+  {
+    "name": "去除背景",
+    "terms": "抠图 去背景 去除背景 移除背景 背景透明 背景去除 图片背景 remove-background background-removal",
+    "topics": "background-removal remove-background image-matting",
+    "instead": "",
+    "picks": {
+      "imgly/background-removal-js": "在浏览器中分离主体和背景，也可以集成到网页中。",
+      "danielgatis/rembg": "适合本机去背景和批量处理，需要先配置运行环境。"
+    }
+  },
+  {
+    "name": "识别图片文字",
+    "terms": "识别图片文字 图片转文字 截图转文字 文字识别 图片提取文字 提取图片文字 扫描件转文字 ocr",
+    "topics": "ocr text-recognition image-to-text",
+    "instead": "",
+    "picks": {
+      "microsoft/powertoys": "用文本提取工具框选屏幕上的文字，适合 Windows 用户。",
+      "ocrmypdf/ocrmypdf": "为扫描版 PDF 加入可以搜索的文字层。",
+      "jaidedai/easyocr": "从多种语言的图片中识别文字，需要配置 Python。"
+    }
+  },
+  {
+    "name": "处理 PDF",
+    "terms": "pdf合并 合并pdf 拆分pdf 编辑pdf pdf编辑 pdf转换 压缩pdf 处理pdf pdf工具 pdf-editor pdf-tools",
+    "topics": "pdf-editor pdf-tools pdf-merger",
+    "instead": "acrobat",
+    "picks": {
+      "alam00000/bentopdf": "直接在浏览器中合并、拆分、压缩或编辑 PDF。",
+      "ocrmypdf/ocrmypdf": "给扫描版 PDF 补上可搜索的文字层。"
+    }
+  },
+  {
+    "name": "制作幻灯片",
+    "terms": "ppt 制作幻灯片 做ppt 做演示文稿 幻灯片 做演示 制作ppt 生成ppt 做课件 slides presentation",
+    "topics": "presentation slides slideshow",
+    "instead": "powerpoint keynote",
+    "picks": {
+      "slidevjs/slidev": "用 Markdown 写演示稿，适合穿插代码示例。",
+      "hakimel/reveal.js": "用 HTML 控制网页演示的布局和切换效果。"
+    }
+  },
+  {
+    "name": "压缩图片",
+    "terms": "压缩图片 批量压缩图片 图片压缩 图片瘦身 压缩照片 image-compression image-optimizer",
+    "topics": "image-optimization image-compression image-optimizer",
+    "instead": "",
+    "picks": {
+      "googlechromelabs/squoosh": "边调压缩参数边看前后差异，适合控制清晰度和体积。"
+    }
+  },
+  {
+    "name": "智能家居",
+    "terms": "智能家居 家庭自动化 控制家电 全屋智能 home-automation smart-home",
+    "topics": "home-automation smart-home iot-platform",
+    "instead": "",
+    "picks": {
+      "home-assistant/core": "把兼容的灯和传感器连接起来，按生活习惯设置自动化。"
+    }
+  }
+]

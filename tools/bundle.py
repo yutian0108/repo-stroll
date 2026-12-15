@@ -26,7 +26,9 @@ def join(file,parts,sep):
  data=sep.join((web/part).read_text(encoding='utf-8-sig').strip() for part in parts)
  if file.endswith('.js'):
   guides=json.loads((web/'guides.json').read_bytes())
+  tasks=json.loads((web/'tasks.json').read_bytes())
+  data='const taskData='+json.dumps(tasks,ensure_ascii=False,separators=(',',':'))+';\n'+data
   data="'use strict'\n;\n"+guide_index()+avatar_index()+'const starterGuides='+json.dumps(guides,ensure_ascii=False,separators=(',',':'))+';\n'+data
  (web/file).write_text(data+'\n',encoding='utf8')
-join('browse.js',['icons.js','discover.js','stream.js','scroll.js','language.js','speed.js','reader.js','phrases.js','walk.js','zones.js','interests.js','guide.js','app.js'],'\n;\n')
-join('site.css',['style.css','study.css','zones.css','interests.css','guide.css'],'\n')
+join('browse.js',['icons.js','discover.js','stream.js','scroll.js','language.js','speed.js','reader.js','phrases.js','walk.js','zones.js','interests.js','guide.js','needs.js','compare.js','app.js'],'\n;\n')
+join('site.css',['style.css','study.css','zones.css','interests.css','guide.css','needs.css'],'\n')

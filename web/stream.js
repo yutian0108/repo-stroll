@@ -113,12 +113,14 @@ async function fillBuffer(){
    const data=await request
    if(special&&special!==zonePool(g))return
    const known=new Set((special?cache.rows:[...catalog,...liveRows()]).map(r=>L(r.id)))
-   const rows=selectRows(data.items,g,known,special?.spec.allowAI).filter(r=>!dealtIDs.has(L(r.id))&&!presented.has(L(r.id)))
+   const need=special?.spec.need
+   const rows=selectRows(data.items,g,known,special?.spec.allowAI).filter(r=>!dealtIDs.has(L(r.id))&&!presented.has(L(r.id))&&(!need||needMatch(r,need)))
    count=rows.length
    advancePlan(cache,plan,data.items.length)
    // Evict consumed rows first. IDs already used by R are tracked independently.
    const score=r=>Number(dealtIDs.has(L(r.id))||hiddenProject(r))*2+Number(presented.has(L(r.id))||pastCards.has(L(r.id)))
    cache.rows=[...rows,...cache.rows].sort((a,b)=>score(a)-score(b)).slice(0,100)
+   if(need)cache.rows=unique([...cache.rows,...catalog.filter(r=>need.task.picks[L(r.id)]&&needMatch(r,need)),...taskExtras.filter(r=>need.task.picks[L(r.id)]&&needMatch(r,need))])
    if(special){
     cache.empty=count?0:cache.empty+1
     cache.done=cache.spec.keyword?plan.page>=10||data.items.length<22:cache.empty>=cache.spec.topics.length
@@ -168,6 +170,8 @@ function streamBadge(){
  return '<span class="stream-state" title="浏览时自动从 GitHub 补充项目"><i></i><span></span></span>'
 }
 function refreshStatus(){
+ const compareButton=$('.need-head [data-a=compare-view]')
+ if(compareButton)compareButton.hidden=shown.length<2
  const waiting=!!(stream.waiting||stream.batch)
  const pool=zonePool(streamGroup())
  if(pool&&!shown.length)renderAreaEmpty(pool)
@@ -178,6 +182,7 @@ function refreshStatus(){
  const msg=$('#panel .stream-wait')
  if(msg){msg.hidden=!stream.waiting;msg.textContent=stream.error?streamText()+'，恢复后继续。':'正在找下一个新项目…'}
  const foot=$('#foot .stream-caption')
+ if(foot&&pool?.spec.need&&shown.length){foot.textContent='';return}
  if(foot&&!panel.open)foot.textContent=pool?.done&&!shown.length?'':pool?.done&&stock(field)===0?'本次分区已逛完，可以换个关键词继续。':waiting||!shown.length||atEnd()?'正在等下一批新项目，准备好后会自动显示。':'继续向下滚动，自动加载更多'
 }
 window.addEventListener('online',()=>{

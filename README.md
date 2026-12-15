@@ -2,11 +2,19 @@
 
 **从兴趣出发逛开源作品，先看效果，再选在线体验或下载成品。还可以顺手读懂一段英文 README。**
 
-[下载 Windows x64 便携版](https://github.com/yutian0108/repo-stroll/releases/latest/download/RepoStroll-Windows-x64.zip) · [v1.1 使用图解](docs/README.md) · [版本历史](https://github.com/yutian0108/repo-stroll/releases)
+[下载 Windows x64 便携版](https://github.com/yutian0108/repo-stroll/releases/latest/download/RepoStroll-Windows-x64.zip) · [使用图解](docs/README.md) · [版本历史](https://github.com/yutian0108/repo-stroll/releases)
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
-![多元发现首页](docs/home.png)
+## v1.2 · 说说想做什么
+
+按 **/** 输入「不用安装，在线画流程图」，按回车。第一张卡片会告诉你适合用它做什么，点击 **在线体验** 就能开始画。
+
+![按用途找项目，直接打开在线工具](docs/needs.png)
+
+也可以试试「新手想剪视频」「手机和电脑互传文件」「我想找 Notion 的替代品」。拿不准时，点 **对比** 就能直接比较前两个或前三个项目。需要调整条件再打开 **筛选**。
+
+这个入口用本地词组、用途规则和人工选介匹配 48 类任务。已识别的需求通过主题词向 GitHub 补充项目。未匹配到用途时沿用领域或仓库搜索，**Ctrl + Enter** 始终用原文搜索 GitHub。价格、兼容性和登录要求请以作者说明为准。
 
 ## v1.1 · 先试试，再决定要不要安装
 
@@ -84,6 +92,7 @@ work\venv\Scripts\python.exe app.py --headless --port 43847
 在第二个终端依次执行浏览器测试。
 
 ```powershell
+work\venv\Scripts\python.exe -X utf8 tests\needs.py
 work\venv\Scripts\python.exe -X utf8 tests\test_guide.py
 work\venv\Scripts\python.exe -X utf8 tests\guide_ui.py
 work\venv\Scripts\python.exe -X utf8 tests\interests.py

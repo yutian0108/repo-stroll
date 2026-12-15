@@ -1,0 +1,67 @@
+/* Task search */
+#suggest .need-samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:3px 8px 9px}
+#suggest .need-samples button{background:var(--field);border:1px solid var(--line);font-size:12px;line-height:1.5;white-space:normal;padding:8px;gap:6px}
+#suggest .need-samples button:hover,#suggest .need-samples button.active{background:var(--tint);color:var(--violet)}
+#suggest .need-samples svg{color:var(--violet);flex:none}
+
+.zone-head.need-head{gap:14px;align-items:center;border-bottom:0;padding:32px 0 23px}
+.need-head>.icon{width:38px;height:38px;border:1px solid var(--line);border-radius:12px}
+.need-head .need-title{flex:1;min-width:0}
+.need-edit{display:flex;max-width:100%;gap:7px;font-size:13px;color:var(--dim);margin-top:4px}
+.need-edit>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.need-edit:hover{color:var(--violet)}
+.need-head small{display:flex;align-items:center;gap:5px;color:var(--dim);margin-top:5px}
+.need-actions,.need-options,.need-bottom,.try-hint,.compare-name,#comparison dl>div{display:flex;align-items:center}
+.need-actions{gap:8px}
+.need-actions .small-btn{margin:0}
+#headline:has(.need-head)+#toolbar{margin-top:-5px}
+.need-options{gap:7px;flex-wrap:wrap}
+.need-options button{border-radius:20px;padding:7px 12px;font-size:13px;gap:6px;color:var(--copy);background:var(--card);border:1px solid var(--line)}
+.need-options button[aria-pressed=true],.need-options button:hover,.need-actions button[aria-expanded=true]{color:var(--violet);background:var(--tint);border-color:color-mix(in srgb,var(--violet) 40%,var(--line))}
+.need-options .clear-needs{color:var(--dim);border-color:transparent;background:none}
+.needs-grid .card .desc{margin-bottom:16px}
+.needs-grid .card.try-first{border-color:color-mix(in srgb,var(--violet) 58%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 62%,var(--card)),var(--card) 85%)}
+.need-bottom{justify-content:space-between;gap:8px;margin-top:auto;color:var(--dim);font-size:13px}
+.need-go{padding:8px 12px;font-size:13px;font-weight:550;border-radius:9px;background:var(--soft);color:var(--copy)}
+.need-go:hover{color:var(--violet);background:var(--tint)}
+.try-hint{gap:6px;color:var(--violet);font-size:13px}
+.try-first .need-go{background:var(--btn);color:var(--ink)}
+.try-first .need-go:hover{filter:brightness(1.07)}
+.needs-grid.list .card .desc{margin:0}
+.needs-grid.list .need-bottom{margin:0}
+.compare-swap{margin:13px auto 0}
+#comparison{margin:auto;width:fit-content;max-width:min(96vw,1030px);max-height:92dvh;border:1px solid var(--line);border-radius:19px;padding:18px 22px;overscroll-behavior:contain}
+#comparison .room-head{margin-bottom:14px}
+.compare-columns{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,302px));gap:12px}
+.compared-item{border-radius:14px;background:var(--field);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;min-width:0}
+.compare-name{gap:10px}
+.compare-name .avatar{width:39px;height:39px}
+.compare-name>div{min-width:0}
+.compare-name strong,.compare-name small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.compare-name strong{font-size:16px}
+.compare-name small,.compare-level p{color:var(--dim);font-size:12px}
+.compare-summary{font-size:14px;line-height:1.75;margin:15px 0;color:var(--copy);min-height:5.25em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.compare-level .difficulty{width:fit-content}
+.compare-level p{margin:8px 0 16px;line-height:1.8}
+#comparison dl{font-size:13px;margin:auto 0 18px}
+#comparison dl>div{border-top:1px solid var(--line);padding:9px 0;justify-content:space-between;gap:10px}
+#comparison dt{color:var(--dim);flex:none}
+#comparison dd{margin:0;text-align:right}
+@media(max-width:800px){
+ .compare-columns{grid-template-columns:minmax(0,460px)}
+ .compare-summary{min-height:0}
+ #comparison .room-head{position:sticky;top:-17px;background:var(--card);z-index:1;padding-block:8px}
+ #comparison{padding:15px}
+
+ .zone-head.need-head{padding:22px 0 18px;gap:8px}
+ .need-options button{padding:6px 9px;font-size:12px}
+ .need-head>.icon{height:30px;width:30px}
+ .need-actions .small-btn{padding:0 10px}
+}
+@media(max-width:480px){
+ .need-actions .small-btn{padding:0 8px;font-size:12px}
+ .need-actions .small-btn svg{display:none}
+ .need-head h1{font-size:18px}
+ .need-edit{font-size:12px}
+ .need-title small{font-size:11px}
+}

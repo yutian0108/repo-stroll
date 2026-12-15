@@ -13,6 +13,7 @@ function chooseCards(){
   const rows=allFor(g).filter(r=>!hiddenProject(r)&&!presented.has(L(r.id))&&(!pref.unread||!old.has(L(r.id))))
   // Keep fresh results ahead of repeats, and honor the active area before preferences.
   const focus=zone?.name===g&&zone.focus
+  if(zonePool(g)?.spec.need)return taskRows(zone.need,rows)
   const buckets=Array.from({length:focus?48:24},()=>[])
   for(const r of cycle(rows,fieldDay+deckPass)){
    const id=L(r.id)
@@ -73,7 +74,8 @@ function appendCards(){
  cards.insertAdjacentHTML('beforeend',rows.map(project).join(''))
  for(let i=start;i<cards.childElementCount;i++){
   const card=cards.children[i]
-  observer.observe(card.querySelector('[data-summary]'))
+  const summary=card.querySelector('[data-summary]')
+  if(summary)observer.observe(summary)
   watchImages(card)
  }
  if(followingList&&panel.open&&!randomMode)browse=shown

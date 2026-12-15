@@ -65,7 +65,7 @@ function featuredRows(){
 }
 function allFor(g){
  const pool=zonePool(g)
- if(pool)return pool.rows
+ if(pool)return pool.spec.need?pool.rows.filter(r=>meetsNeed(r,pool.spec.need)):pool.rows
  const originals=catalog.filter(r=>r.group===g)
  const live=extraByField[g]?.rows||[]
  if(g==='AI 专区')return unique([...live,...originals,...['daily','weekly','fresh'].flatMap(k=>(db.feeds[k]?.items||[]).filter(r=>aiTest.test(r.id+' '+r.raw)).map(r=>({...r,group:g,gain:null})))])

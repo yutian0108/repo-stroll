@@ -194,6 +194,7 @@ function areaChips(names){
  }).join('')
 }
 function zoneHeader(head,bar){
+ if(zone.need)return needHeader(head,bar)
  head.innerHTML='<div class="zone-head">'+areaIcon(zone,26)+'<div><h1>'+e(zone.title)+'</h1><p>'+e(zone.description)+'</p></div>'+
   '<button class="small-btn" '+act('home')+'>'+ico('ArrowLeft',16)+'全部领域</button></div>'
  bar.innerHTML='<div class="area-chips">'+(zone.links.length?areaChips(zone.links):
@@ -201,6 +202,7 @@ function zoneHeader(head,bar){
   '<div class="controls">'+streamBadge()+'<button class="small-btn" '+act('reshuffle')+'>'+ico('Shuffle',16)+'换一批</button><div class="sep"></div>'+modeTabs()+'</div>'
 }
 function renderAreaEmpty(pool){
+ if(pool.spec.need&&emptyNeed(pool))return
  if(pref.unread&&pool.rows.length)cards.innerHTML=empty('EyeOff','这些项目你已经看过了','可以关闭「只看没逛过的」，再看看这个分区。','show-all','显示全部')
  else if(pool.done)cards.innerHTML=empty('SearchX','暂时没有匹配的项目','试试更短的关键词，或者换一个英文名称。','refine','换个关键词')
  else if(stream.error)cards.innerHTML=empty('Info',stream.error==='limit'?'GitHub 暂时限流':'暂时连不上 GitHub','恢复后会自动补充这个分区。','home','先逛其他领域')
