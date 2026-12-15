@@ -21,6 +21,13 @@ function guideFor(r,info={}){
 }
 function entryBadge(r){
  const level=guideFor(r,quickReads.get(r.id)?.info?.guide).level
+ const demo=httpsEntry(starterGuides[L(r.id)]?.demo)
+ if(demo&&!activeZone()?.need){
+  const title=level==='web'?'在线体验':'看演示'
+  const host=new URL(demo).hostname
+  return external(demo,title+ico('ArrowUpRight',12),'difficulty '+level+' quick-demo',
+   'aria-label="'+e(label(r)+' · '+title+' · '+host)+'" title="'+e(entryTypes[level][0]+' · '+host)+'"')
+ }
  return level==='unknown'?'':'<span class="difficulty '+level+'" title="'+e(entryTypes[level][2])+'">'+entryTypes[level][0]+'</span>'
 }
 function collectionMatches(){

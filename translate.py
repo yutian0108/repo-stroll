@@ -7,7 +7,7 @@ from pathlib import Path
 import os, sys, re, threading
 from functools import lru_cache
 
-from technical import HEADINGS, protect, recover, split_text, tidy, _MARK
+from technical import HEADINGS, protect, recover, split_text, tidy, _MARK, _EMOJI
 
 engine=Path(__file__).resolve().parent/'engine'
 guard=threading.Lock()
@@ -48,6 +48,12 @@ def _part(part,values):
 
 @lru_cache(maxsize=2400)
 def _render(text,literals):
+    # Decorative prefixes are outside the sentence. Unknown emoji sent to
+    # the model can become spurious words at the beginning of a description.
+    leading=_EMOJI.match(text)
+    if leading:
+        rest=text[leading.end():].lstrip()
+        return text[:len(text)-len(rest)] + (_render(rest,literals) if rest else '')
     if re.fullmatch(r'(?i)(?:the|this) (?:app|application|tool) works out of the box on [\w ,.+/-]+\.?',text):
         systems=re.split(' on ',text,flags=re.I)[-1].rstrip('.')
         return '这款应用在 '+re.sub(r',? and ',' 和 ',systems).replace(', ','、')+' 上开箱即用。'
@@ -60,6 +66,8 @@ def _render(text,literals):
     if exact:return exact+('。' if text.endswith('.') else '')
     if re.search(r'\{\d+\}',text):return text
     masked,values=protect(text,literals)
+    if not re.search('[a-zA-Z]',masked):
+        return _MARK.sub(lambda m:values[m[0]],masked)
     parts=[_part(p,values) for p in split_text(masked)]
     result=' '.join(parts)
     return result if result.strip() else text

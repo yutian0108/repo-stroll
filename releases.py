@@ -9,6 +9,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from source import UA, valid
+from network import session as reader_session
 
 _SKIP = re.compile(r'(?:^|[._-])(?:src|source(?:code)?|sources|debug|symbols?|pdb|sha\d+|checksums?|'
                    r'update[r]?|uninstall|cli|sdk|server|library|plugins?|driver|bootstrap|'
@@ -121,7 +122,7 @@ def _html(session,repo):
 
 def fetch_latest(repo):
     global _RETRY
-    with requests.Session() as session:
+    with reader_session() as session:
         session.headers.update(UA)
         if time.monotonic()>=_RETRY:
             try:

@@ -20,11 +20,10 @@ let field='',deck=[],catalog=[],fieldDay=0
 const localDay=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,13))/86400000)}
 const cycle=(rs,n)=>{if(!rs.length)return [];const cut=(n%rs.length+rs.length)%rs.length;return rs.slice(cut).concat(rs.slice(0,cut))}
 const liveRows=()=>Object.values(extraByField).flatMap(v=>v.rows||[]).concat(Object.values(backup).flat())
-let indexedCatalog=null,byId,catalogIDs
+let indexedCatalog=null,byId
 function repoIndex(){
  if(indexedCatalog!==catalog){
   indexedCatalog=catalog
-  catalogIDs=new Set(catalog.map(r=>r.id))
   byId=new Map([...catalog,...liveRows()].map(r=>[L(r.id),r]))
  }
  return byId

@@ -13,22 +13,13 @@ def guide_index():
    names.append(path.stem.lower())
  return 'const seededGuides=new Set('+json.dumps(names,separators=(',',':'))+')\n;\n'
 
-def avatar_index():
- # A source checkout can start with no cached avatars. Only local files may
- # bypass the lazy request queue, so README and dictionary traffic stay fast.
- folder=web.parent/'seed'/'icons'
- catalog=json.loads((web/'catalog.json').read_bytes())
- owners=sorted({row['id'].split('/')[0].lower() for row in catalog})
- names=[name for name in owners if (folder/name).is_file()]
- return 'const seededAvatars=new Set('+json.dumps(names,separators=(',',':'))+')\n;\n'
-
 def join(file,parts,sep):
  data=sep.join((web/part).read_text(encoding='utf-8-sig').strip() for part in parts)
  if file.endswith('.js'):
   guides=json.loads((web/'guides.json').read_bytes())
   tasks=json.loads((web/'tasks.json').read_bytes())
   data='const taskData='+json.dumps(tasks,ensure_ascii=False,separators=(',',':'))+';\n'+data
-  data="'use strict'\n;\n"+guide_index()+avatar_index()+'const starterGuides='+json.dumps(guides,ensure_ascii=False,separators=(',',':'))+';\n'+data
+  data="'use strict'\n;\n"+guide_index()+'const starterGuides='+json.dumps(guides,ensure_ascii=False,separators=(',',':'))+';\n'+data
  (web/file).write_text(data+'\n',encoding='utf8')
-join('browse.js',['icons.js','discover.js','stream.js','scroll.js','language.js','speed.js','reader.js','phrases.js','walk.js','zones.js','interests.js','guide.js','needs.js','compare.js','app.js'],'\n;\n')
+join('browse.js',['icons.js','discover.js','stream.js','scroll.js','language.js','avatars.js','speed.js','reader.js','phrases.js','walk.js','zones.js','interests.js','guide.js','needs.js','compare.js','app.js'],'\n;\n')
 join('site.css',['style.css','study.css','zones.css','interests.css','guide.css','needs.css'],'\n')

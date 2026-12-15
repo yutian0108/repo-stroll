@@ -4,16 +4,18 @@ feed 从趋势页读取日榜、周榜、月榜和中文榜。近期新星与主
 仓库搜索接口。排查列表缺项时，先根据来源检查 parse_trending 或 parse_search。
 """
 from __future__ import annotations
+from contextlib import nullcontext
 import datetime as dt
-import json, re, time, urllib.parse as url
+import json, re, threading, time, urllib.parse as url
 from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 from guide import extract
+from network import session
 
 BASE = Path(__file__).resolve().parent
 SEED = BASE / 'seed'
-UA = {'User-Agent':'GuangGuangGitHub/1.2 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
+UA = {'User-Agent':'GuangGuangGitHub/1.3 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,60}/[\w.-]{1,125}',re.ASCII)
 LANGS = {'Python':'python','JavaScript':'javascript','TypeScript':'typescript','Go':'go','Rust':'rust','Java':'java','C++':'c++','C':'c','C#':'c%23','Swift':'swift','Kotlin':'kotlin','Dart':'dart','Vue':'vue','HTML':'html','Ruby':'ruby','PHP':'php','Lua':'lua','Shell':'shell','Jupyter Notebook':'jupyter-notebook'}
 PERIOD = ('daily','weekly','monthly')
@@ -29,8 +31,9 @@ def cleaned(s):
 def valid(name):
     return isinstance(name,str) and NAME.fullmatch(name) and name.split('/')[1] not in ('.','..')
 
-def get(url_, params=None, limit=4_000_000):
-    with requests.get(url_,params=params,headers=UA,stream=True,timeout=(5,10)) as r:
+def get(url_, params=None, limit=4_000_000, *, client=None, timeout=(5,10)):
+    with (nullcontext(client) if client is not None else session()) as http, \
+            http.get(url_,params=params,headers=UA,stream=True,timeout=timeout) as r:
         r.raise_for_status()
         chunks, size = [], 0
         for part in r.iter_content(65536):
@@ -141,13 +144,21 @@ def preview(data,repo=None):
         license=((about.get('repo') or {}).get('license') or {}).get('spdxId') or '',
         stars=about.get('stargazerCount'),forks=about.get('forksCount'))
 
+_avatar_http = threading.local()
+
 def avatar(owner):
+    """One connection pool per avatar worker, shared across successive owners."""
     if not valid(owner+'/x'): raise ValueError('owner')
-    try: data=get('https://github.com/'+owner+'.png?size=96',limit=500000)
-    except requests.RequestException:
-        data=get('https://avatars.githubusercontent.com/'+owner+'?s=96',limit=500000)
-    if not image_type(data): raise ValueError('format')
-    return data
+    if not hasattr(_avatar_http, 'session'):
+        _avatar_http.session = session()
+    def fetch(address):
+        data = get(address, limit=500_000, client=_avatar_http.session, timeout=(2.5, 3))
+        if not image_type(data): raise ValueError('format')
+        return data
+    try:
+        return fetch('https://avatars.githubusercontent.com/'+owner+'?s=96')
+    except (requests.RequestException, ValueError):
+        return fetch('https://github.com/'+owner+'.png?size=96')
 
 def image_type(data):
     if data.startswith(b'\x89PNG'): return 'image/png'

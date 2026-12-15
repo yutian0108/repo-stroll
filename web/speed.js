@@ -59,7 +59,7 @@ function keepRead(id,info){
  if(quickReads.size>120)quickReads.delete(quickReads.keys().next().value)
  if(pref.keepHistory)previews.put(id,value)
 }
-async function requestRead(id,valid,background){
+async function requestRead(id,valid,background,about=false){
  if(!valid())return
  const active=previewJobs.get(id)
  if(active){if(!background)active.background=false;return active.promise}
@@ -71,7 +71,7 @@ async function requestRead(id,valid,background){
   old.controller.abort()
  }
  const job={controller:new AbortController(),background}
- job.promise=api('preview?id='+encodeURIComponent(id),null,15500,job.controller.signal).then(info=>{
+ job.promise=api('preview?id='+encodeURIComponent(id)+(about?'&about=1':''),null,15500,job.controller.signal).then(info=>{
   if(info?.blocks?.length)keepRead(id,info)
   return info
  }).finally(()=>{if(previewJobs.get(id)===job)previewJobs.delete(id)})
@@ -94,7 +94,7 @@ async function readProject(r,valid,background=false,retry=false){
  }
  if(!valid())return
  if(rapid&&(r.online||r.backup)&&!previewJobs.has(id))await pause(32)
- return requestRead(id,valid,background)
+ return requestRead(id,valid,background,!r.raw&&!r.desc)
 }
 let warmTimer,hoverTimer
 function warmNext(gen){
@@ -104,6 +104,7 @@ function warmNext(gen){
   if(!valid())return
   const target=browse[pos+1]||(randomMode?nextDraw(walkScope()):null)
   if(!target)return
+  warmAvatar(target)
   const anchor=$('.panelbody')
   // The introduction can be ready while a slow README is still in flight.
   if(!pref.english&&needTranslation(target))translateDescription(target,anchor,0)
@@ -140,6 +141,7 @@ function primeDiscovery(){
   const r=nextDraw(scope)
   if(!r)return
   primed=true
+  warmAvatar(r)
   readProject(r,()=>!document.hidden&&inMix()&&walkScope()===scope&&!panel.open,true).catch(()=>{})
  },450)
 }
@@ -147,7 +149,7 @@ function primeDiscovery(){
 const pendingText=[]
 let translating=false
 // The same English sentence may contain different project names or inline code.
-const translationKey=(text,literals)=>JSON.stringify(hasHan(text)?[text,literals,'mixed-v2']:[text,literals])
+const translationKey=(text,literals)=>JSON.stringify([text,literals,translationRevision])
 function cachedSummary(r){
  const raw=descriptionText(r)
  if(raw&&transCache.size)return transCache.get(translationKey(raw,readmeLiterals(raw,[],r)))
@@ -212,29 +214,4 @@ async function processText(){
   finishText(job,out)
  }
  translating=false
-}
-// Native lazy loading can schedule dozens of remote avatars at once. The initials stay visible
-// until a decoded image is available, and offscreen cards leave the work queue.
-const visibleAvatars=new Set()
-let fetchingAvatar=false
-const imageWatch=new IntersectionObserver(events=>{
- for(const {target,isIntersecting} of events){
-  if(isIntersecting)visibleAvatars.add(target)
-  else visibleAvatars.delete(target)
- }
- processAvatars()
-},{rootMargin:'80px'})
-async function processAvatars(){
- if(fetchingAvatar)return
- fetchingAvatar=true
- while(visibleAvatars.size){
-  const img=[...visibleAvatars].find(el=>el.closest('dialog[open]'))||visibleAvatars.values().next().value
-  visibleAvatars.delete(img);imageWatch.unobserve(img)
-  if(!img.isConnected||!img.dataset.src)continue
-  try{img.src=img.dataset.src;await img.decode();img.classList.remove('pending')}catch{}
- }
- fetchingAvatar=false
-}
-function watchImages(root){
- for(const img of root.querySelectorAll('img[data-src]'))imageWatch.observe(img)
 }

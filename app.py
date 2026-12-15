@@ -14,7 +14,8 @@ import socket
 import platform
 from releases import latest
 from pictures import picture, SITES
-from source import BASE, SEED, read, feed, avatar, image_type, valid, LANGS, PERIOD
+from source import BASE, SEED, read, feed, image_type, valid, LANGS, PERIOD
+from avatars import AvatarStore
 from readmes import get_preview
 from translate import render
 
@@ -24,7 +25,6 @@ KEYS=(*PERIOD,'zh','fresh')
 blurbs=read(SEED/'blurbs.json',{})
 collection=read(SEED/'collection.json',[])
 state_lock=threading.Lock()
-inflight=threading.BoundedSemaphore(6)
 dictionary_lock=threading.Lock()
 dictionary_db=None
 
@@ -71,6 +71,8 @@ def trim(folder,limit):
                 if f.is_file():f.unlink(missing_ok=True)
     except OSError: pass
 
+avatars=AvatarStore(HOME/'icons', SEED/'icons', write, lambda: trim('icons',800))
+
 def state():
     return read(HOME/'library.json') or read(HOME/'previous.json') or dict(saved=[],history=[],prefs={})
 
@@ -94,7 +96,7 @@ def action(body):
             if remove: s[key]=others
             else:
                 clean={}
-                for k in ('id','desc','raw','lang','color','group','title','site','tip','created','license','pushed','translation','note'):
+                for k in ('id','desc','raw','lang','color','group','title','site','tip','created','license','pushed','translation','translationRevision','note'):
                     if isinstance(r.get(k),str):clean[k]=r[k][:2000]
                 for k in ('stars','forks','at'):
                     if type(r.get(k))==int:clean[k]=r[k]
@@ -155,11 +157,11 @@ def cached_feed(key,lang='',force=False,query='',page=1):
         if cached:return {**cached,'offline':True}
         raise
 
-def detail(name,with_guide=False):
+def detail(name,with_guide=False,about=False):
     def store(path,data):
         write(HOME/path,data)
         trim('readme',350)
-    return get_preview(name,combined,store,with_guide)
+    return get_preview(name,combined,store,with_guide,about)
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -206,15 +208,15 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/search':
                 return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1))))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.2.0'))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.0'))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},
-                collection=collection,library=state(),languages=list(LANGS),
+                collection=collection,library=state(),languages=list(LANGS),cachedAvatars=avatars.known(),
                 system=platform.system().lower(),cpu=platform.machine().lower(),siteShots=SITES))
         if p=='/api/library':return self.send(state())
         if p=='/api/feed':
             return self.send(cached_feed(q['key'],q.get('lang',''),q.get('force')=='1'))
-        if p=='/api/preview':return self.send(detail(q['id'],q.get('guide')=='1'))
+        if p=='/api/preview':return self.send(detail(q['id'],q.get('guide')=='1',q.get('about')=='1'))
         if p=='/api/releases':return self.send(latest(q['id']))
         if p=='/api/picture':
             data=picture(q['id'],int(q['slot']),q.get('site')=='1',combined,HOME,write)
@@ -222,16 +224,9 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith('/avatar/'):
             owner=unquote(p[8:]).lower()
             if not valid(owner+'/x'):return self.send({},404)
-            path=Path('icons')/owner
-            for f in [HOME/path,SEED/path]:
-                if f.is_file():
-                    data=f.read_bytes()
-                    if image_type(data):return self.send(data,kind=image_type(data),cache=True)
-            with inflight:
-                data=avatar(owner)
-                write(HOME/path,data)
-                trim('icons',800)
-                return self.send(data,kind=image_type(data),cache=True)
+            data=avatars.get(owner)
+            if not data:return self.send({},503)
+            return self.send(data,kind=image_type(data),cache=True)
         if p=='/':p='/index.html'
         if re.fullmatch(r'/[a-zA-Z0-9_.-]+',p) and (WEB/p[1:]).is_file():
             f=WEB/p[1:]

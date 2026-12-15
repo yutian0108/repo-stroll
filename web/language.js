@@ -3,8 +3,11 @@
 // only English prose and keep the original text available to the reader.
 const hasHan=s=>/[\u3400-\u9fff]/.test(s)
 const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》\r\n]+/gu
+// Tokens inside Chinese copy are often names of providers, models or
+// packages. Only count the remaining prose when deciding to translate.
+const technicalNames=/\b(?:(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
 function proseIn(run,literals=[]){
- let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ')
+ let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ').replace(technicalNames,' ')
  for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
  const words=clean.match(/[A-Za-z]{2,}/g)||[]
  if(words.length===0)return false
@@ -14,7 +17,7 @@ function proseIn(run,literals=[]){
 }
 function hasEnglishProse(text,literals=[]){
  if(!text||!/[a-z]{2}/i.test(text))return false
- if(!hasHan(text))return true
+ if(!hasHan(text))return /[a-z]{2}/i.test(text.replace(technicalNames,' '))
  for(const m of text.matchAll(mixedRuns))if(proseIn(m[0],literals))return true
  return false
 }
@@ -35,6 +38,10 @@ function splitLongRun(text){
 async function translateProse(job){
  const {text,literals}=job
  const mixed=hasHan(text)
+ if(mixed){
+  const supplied=authorSummary(text)
+  if(supplied)return supplied
+ }
  const runs=mixed?text.matchAll(mixedRuns):[Object.assign([text],{index:0})]
  let offset=0,out=''
  for(const run of runs){
@@ -86,14 +93,34 @@ function suppliedIntro(repo,raw){
  return intro?.raw===raw?intro.zh:''
 }
 const descriptionText=r=>r.raw||r.desc||''
+const translationRevision='names-v3'
+function authorSummary(raw){
+ if(!hasHan(raw))return ''
+ if(!hasEnglishProse(raw))return raw
+ // Select the author's Chinese half only for an explicit bilingual pair.
+ // Several unrelated features separated by pipes must remain visible.
+ const pair=raw.split(/[|｜]/.test(raw)?/\s*[|｜]\s*/:/\s+\/\s+/)
+ if(pair.length!==2)return ''
+ for(const [zh,en] of [pair,[pair[1],pair[0]]]){
+  if((zh.match(/[\u3400-\u9fff]/g)||[]).length<8||hasEnglishProse(zh))continue
+  if(hasHan(en)||(en.match(/[a-z]{2,}/gi)||[]).length<5)continue
+  const badge=raw.match(/^(?:\p{Extended_Pictographic}[\ufe0f\u200d]*)+\s*/u)?.[0]||''
+  return (zh.startsWith(badge)?'':badge)+zh
+ }
+ return ''
+}
 function localizedDescription(r){
  const raw=descriptionText(r)
  if(!raw)return ''
  // Preserve hand-written introductions while repairing untranslated snapshots.
- if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&(r.tip||!hasEnglishProse(r.desc)))return r.desc
+ if(r.tip&&r.desc&&r.desc!==raw&&hasHan(r.desc))return r.desc
+ const author=authorSummary(raw)
+ if(author)return author
+ if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&!hasEnglishProse(r.desc)&&
+    !r.translation&&[...raw.matchAll(technicalNames)].every(m=>r.desc.includes(m[0])))return r.desc
  const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
  if(reviewed)return reviewed
- if(r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
+ if(r.translationRevision===translationRevision&&r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
  return cachedSummary(r)||''
 }
 function needTranslation(r){

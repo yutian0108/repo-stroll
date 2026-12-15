@@ -14,8 +14,9 @@ from mistune.plugins.table import table
 from bs4 import BeautifulSoup
 from source import UA, cleaned, valid, preview
 from guide import extract
+from network import ReaderAdapter
 
-_adapter=requests.adapters.HTTPAdapter(pool_connections=4,pool_maxsize=6)
+_adapter=ReaderAdapter(pool_connections=4,pool_maxsize=6)
 _raw_pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix='markdown')
 _html_pool=ThreadPoolExecutor(max_workers=2,thread_name_prefix='page')
 _refresh=ThreadPoolExecutor(max_workers=2,thread_name_prefix='refresh')
@@ -76,13 +77,17 @@ def _page(repo):
     if not result.get('blocks'):raise ValueError('missing preview')
     return dict(result,via='html')
 
-def fetch_preview(name,hedge=1.25):
+def fetch_preview(name,hedge=1.25,about=False):
     if not valid(name):raise ValueError('invalid repository')
-    raw=_raw_pool.submit(_raw,name)
-    done,_=wait([raw],timeout=hedge)
-    if done and not raw.exception():return raw.result()
-    page=_html_pool.submit(_page,name)
-    pending={page,raw}
+    # A pasted link without a catalog entry needs the author's About text.
+    # In normal browsing the card already has it, so use lightweight Markdown.
+    first,second=(_raw_pool,_raw),(_html_pool,_page)
+    if about:first,second=second,first
+    primary=first[0].submit(first[1],name)
+    done,_=wait([primary],timeout=2.5 if about else hedge)
+    if done and not primary.exception():return primary.result()
+    fallback=second[0].submit(second[1],name)
+    pending={primary,fallback}
     end=time.monotonic()+8
     last=None
     while pending:
@@ -98,7 +103,7 @@ def fetch_preview(name,hedge=1.25):
     for f in pending:f.cancel()
     raise requests.RequestException('README temporarily unavailable') from last
 
-def get_preview(name,combined,store,with_guide=False):
+def get_preview(name,combined,store,with_guide=False,about=False):
     if not valid(name):raise ValueError('invalid repository')
     key=name.lower()
     path='readme/'+key.replace('/','--')+'.json'
@@ -107,7 +112,7 @@ def get_preview(name,combined,store,with_guide=False):
     if old and 'guide' in old and time.time()-old.get('at',0)<86400:return old
     def refresh():
         try:
-            current=fetch_preview(name)
+            current=fetch_preview(name,about=about)
             data={**(old or {}),**current}
             try:store(path,data)
             except OSError:pass

@@ -7,6 +7,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from guide import image_url
 from source import UA, image_type, valid
+from network import session as reader_session
 
 MAX_IMAGE=10*1024*1024
 CACHE_BYTES=64*1024*1024
@@ -31,7 +32,7 @@ SITES={
 
 
 def _fetch(src):
-    with requests.Session() as session:
+    with reader_session() as session:
         for hop in range(3):
             with session.get(src,headers=UA,stream=True,allow_redirects=False,timeout=(5,12)) as r:
                 if r.is_redirect:

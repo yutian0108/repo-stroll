@@ -6,6 +6,17 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
+## v1.3 · 贴链接，读项目
+
+复制一个公开仓库的网址，按 **/** 粘贴并回车。也可以直接输入 `excalidraw/excalidraw`。从文件、Issue 或发布页复制的常见链接也会打开对应的仓库概览。按 **Esc** 退出，原来的浏览位置还在。
+
+![直接打开仓库](docs/direct.png)
+
+- **想试用**，点卡片上带 ↗ 的「在线体验」或「看演示」，直接打开对应网站。点项目名仍然可以查看介绍和 README。
+- **想找回刚才看过的项目**，点空搜索框。开启足迹时，这里最多列出最近看过的三个项目。
+- **读中文简介**，遇到明确分隔的双语介绍时优先显示作者写的中文，点「查看原文」可对照。程序会尽量保留表情、版本号、命令和带数字的接口名。机翻仍可能出错。
+- **快速翻看**，已缓存的头像优先显示。未缓存的头像按可见位置分批并发加载，当前详情优先。网络慢时会先显示首字母。
+
 ## v1.2 · 说说想做什么
 
 按 **/** 输入「不用安装，在线画流程图」，按回车。第一张卡片会告诉你适合用它做什么，点击 **在线体验** 就能开始画。
@@ -57,8 +68,8 @@ A Windows app for exploring public GitHub projects and learning English from the
 |---|---|
 | R / Q | 向前随机逛 / 沿原路返回 |
 | J / K | 按列表顺序前进 / 后退 |
-| / | 搜索项目或领域 |
-| Ctrl + Enter | 在搜索框中直接搜索 GitHub |
+| / | 搜索项目或领域，也能粘贴仓库网址 |
+| Ctrl + Enter | 跳过建议，直接搜索 GitHub。已识别的仓库链接使用作者名和仓库名 |
 | E | 进入或退出专注阅读 |
 | ← / → | 在放大预览中切换图片 |
 | S | 收藏或取消收藏 |
@@ -92,8 +103,10 @@ work\venv\Scripts\python.exe app.py --headless --port 43847
 在第二个终端依次执行浏览器测试。
 
 ```powershell
+$env:TEST_URL = "http://127.0.0.1:43847/"
+work\venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
+work\venv\Scripts\python.exe -X utf8 tests\experience.py
 work\venv\Scripts\python.exe -X utf8 tests\needs.py
-work\venv\Scripts\python.exe -X utf8 tests\test_guide.py
 work\venv\Scripts\python.exe -X utf8 tests\guide_ui.py
 work\venv\Scripts\python.exe -X utf8 tests\interests.py
 work\venv\Scripts\python.exe -X utf8 tests\zones.py
@@ -101,6 +114,8 @@ work\venv\Scripts\python.exe -X utf8 tests\stream.py
 ```
 
 ## 隐私、来源与限制
+
+- 识别仓库链接在本机完成。确认打开后，只按公开仓库名读取项目概览和默认分支的 README。尚未支持私有仓库。头像来自 GitHub，缓存在本机，同一作者的项目共用一份。离线时未缓存的头像使用首字母。
 
 - 打开详情后按需读取 GitHub 托管的 README 图片，单图最多 10 MB，本地图片缓存上限 64 MB。点击「官网预览」才会读取对应官网的预设图片。图片和视频由原项目提供，可能失效或随版本变化。
 - 点击「查找成品」或「下载成品」会查询 GitHub 最新正式发行版。文件用途与架构根据名称推断，可能漏掉命名特殊的包。外部链接由浏览器打开，不会自动运行文件。请核对作者、来源、系统要求和许可。

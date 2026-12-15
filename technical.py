@@ -67,9 +67,17 @@ _COMMAND=re.compile(
  r'(?<![\w/])(?:npm (?:install|ci|start|test|run|i)|pnpm (?:install|dev|build|add|run)|yarn (?:install|start|build|dev|add|run)|(?:python3? -m )?pip3? install|git (?:clone|pull|checkout|switch)|cargo (?:build|run|install)|docker compose up)'
  r'(?![\w-])(?: +(?!(?:and|or|to|for|with|from|on|in|after|before|at|then|as|using|command|first|if|is|will|you)\b)[-@.\w~/][\w/@=+.:~\[\]-]*)*'
 )
+# Keep compact, mixed letter/number names intact, including versions and
+# product families such as tool2api, Qwen2.5 and GPT-4o. Never infer a name.
+_IDENTIFIER=r'(?=[a-zA-Z0-9_.-]*[a-zA-Z])(?=[a-zA-Z0-9_.-]*[0-9])[a-zA-Z0-9]+(?:[_.-][a-zA-Z0-9]+)*'
+_EMOJI=re.compile(
+ r'(?:[\U0001F000-\U0001FAFF\u2600-\u27bf][\ufe0e\ufe0f]?(?:[\U0001f3fb-\U0001f3ff])?\u200d?)+'
+)
 _LITERAL=re.compile(
  r'https?://[^\s<>()]*[a-zA-Z0-9/]|'
+ r'(?<!\w)'+_IDENTIFIER+r'(?![\w/-])|'
  r'(?<!\w)(?:--[\w-]+(?:=[\w.-]+)?|@[\w.-]+/[\w.-]+|[\w.-]+/[\w./-]+|[.\w-]+\.(?:json|md|yml|yaml|ts|js|py|toml|css|txt|exe|svg|html)|v?\d+(?:\.\d+)+(?:-[\w.]+)?\+?|[A-Z][A-Z_]{2,}|[a-zA-Z_]\w*\(\)|[a-z]+[A-Z]\w+|[A-Z][a-z]+[A-Z][a-zA-Z]+|[a-zA-Z]\w*_\w+|C\+\+|C#)(?!\w)'
+ r'|(?<!\w)(?:(?i:[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)|[A-Z][A-Z0-9_]+)(?!\w)', re.ASCII
 )
 _TERM=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(TERMS,key=len,reverse=True)))+r')\b',re.I)
 _SLOT=re.compile(r'\{\s*(\d{1,3})\s*\}')
@@ -84,7 +92,7 @@ def protect(text,literals):
         if not literal:continue
         for m in re.finditer(r'(?<!\w)'+re.escape(literal)+r'(?!\w)',text):
             add(m.start(),m.end(),literal)
-    for pattern in (_COMMAND,_LITERAL):
+    for pattern in (_COMMAND,_LITERAL,_EMOJI):
         for m in pattern.finditer(text):
             value=m.group().rstrip('.,;:')
             add(m.start(),m.start()+len(value),value)

@@ -117,11 +117,6 @@ const observer=new IntersectionObserver(entries=>entries.forEach(async ent=>{
  const translated=await translateDescription(r,node,1)
  if(!pref.english&&node.isConnected)node.textContent=translated
 }),{rootMargin:'180px'})
-function avatar(r){
- const owner=r.id.split('/')[0]
- const local=catalogIDs.has(r.id)&&seededAvatars.has(L(owner))
- return '<span class="avatar" aria-hidden="true">'+e(owner[0].toUpperCase())+'<img alt="" decoding="async" '+(local?'loading="lazy" src':'class="pending" data-src')+'="/avatar/'+encodeURIComponent(owner)+'"></span>'
-}
 function mark(r,heroButton=false,inPanel=false){
  const is=!!saved(r.id),text=is?'取消收藏':'收藏到本地'
  const shortcut=inPanel?' aria-keyshortcuts="S"':''
@@ -228,7 +223,7 @@ function listing(){
  }
 }
 function redraw(partial=false){
- endWatch.disconnect();imageWatch.disconnect();visibleAvatars.clear()
+ endWatch.disconnect();resetCardImages()
  if(!partial)fieldBar()
  renderEntryFilter()
  if(page==='words'){renderWords(partial);return}
@@ -306,6 +301,7 @@ async function init(){
   const readList=name=>fetch('/'+name+'.json').then(r=>r.json()).catch(()=>null)
   const [start,list,first]=await Promise.all([api('start'),readList('catalog'),readList('first')])
   db=start
+  for(const owner of db.cachedAvatars||[])knownAvatars.add(owner)
   lib=db.library
   pref={...defaults,...lib.prefs,feed:'mix'}
   initStudy()
@@ -322,7 +318,6 @@ function rollover(){
  if(new Date().toDateString()!==dateKey){picks();loadFeed()}
  else if(!busy&&pref.feed!=='mix'&&pref.feed!=='collection'&&!error&&Date.now()-((db.feeds[activeKey()]?.at||0)*1000)>=3600000)loadFeed()
 }
-document.addEventListener('error',ev=>{if(ev.target.matches?.('.avatar img'))ev.target.hidden=true},true)
 init()
 
 
@@ -360,6 +355,21 @@ function clearSearch(){
  search.blur()
  searchUI(false)
 }
+// Only retain the two public path components. Fragment identifiers, branch
+// names and URL parameters do not belong in a search, bookmark or history row.
+function repositoryName(text){
+ let path=text.trim()
+ const prefix=/^(?:https?:\/\/)?(?:www\.)?github\.com\//i
+ if(prefix.test(path)){
+  path=path.replace(prefix,'').split(/[?#]/,1)[0]
+  if(!/^[^/]+\/[^/]+(?:\/(?:tree|blob|issues|pull|pulls|releases|wiki|discussions|actions|commits?|tags|compare)(?:\/.*)?|\/)?$/i.test(path))return ''
+  const [owner,repo]=path.split('/')
+  if(/^(topics|orgs|users|collections|marketplace|settings|sponsors|features|explore|search|notifications|enterprises|codespaces|login|apps|events|new|trending)$/i.test(owner))return ''
+  path=owner+'/'+repo
+ }
+ path=path.replace(/\/$/,'').replace(/\.git$/i,'')
+ return /^[a-z0-9][a-z0-9-]{0,60}\/(?!\.{1,2}$)[\w.-]{1,125}$/i.test(path)?path:''
+}
 let areaSuggestions=null
 function searchUI(open=true){
  const q=search.value.trim()
@@ -369,18 +379,23 @@ function searchUI(open=true){
  search.removeAttribute('aria-activedescendant')
  chosen=-1
  if(!open||!db)return
- const nearby=findAreas(q),need=interpretNeed(q,nearby),direct=!!need||nearby[0]?.score>=80
- areaSuggestions=need?needExamples(need):direct?areaExamples(nearby[0].spec,q):null
- const matches=areaSuggestions||(q?match(fullList(),q,nearby.length?3:5):features.slice(0,3))
+ const repo=repositoryName(q)
+ const target=repo&&(fullList().find(row=>L(row.id)===L(repo))||{id:repo,raw:'',desc:'',online:true})
+ const nearby=repo?[]:findAreas(q),need=repo?null:interpretNeed(q,nearby),direct=!!repo||!!need||nearby[0]?.score>=80
+ const recent=!q&&pref.keepHistory?lib.history.filter(r=>!hiddenProject(r)).slice(0,3):[]
+ areaSuggestions=target?[target]:need?needExamples(need):direct?areaExamples(nearby[0].spec,q):recent.length?recent:null
+ const matches=target?[]:areaSuggestions||(q?match(fullList(),q,nearby.length?3:5):features.slice(0,3))
  const sections=nearby.map(({spec},i)=>areaButton(spec,direct&&i===0))
  if(q&&interestQuery(q)&&!direct&&sections.length<3)sections.push(areaButton(customArea(q)))
  const heading=t=>'<div class="suggest-label" role="presentation">'+t+'</div>'
  suggest.innerHTML=(!q?heading('按领域逛逛')+'<div class="area-chips">'+areaChips(['艺术创作','摄影影像','AI 专区'])+'</div>'+heading('说说你想做什么')+sampleNeeds():
+  target?heading('直接打开仓库')+'<button class="area-option primary-area" '+act('suggest',target.id)+'>'+areaIcon({color:'var(--violet)',symbol:'Github'})+
+   '<span class="who"><b class="title">'+e(target.id)+'</b><span>查看项目和双语 README</span></span><kbd>↵</kbd></button>':
   need?heading('按用途找项目')+needOption(need):
   sections.length?heading('相关分区')+sections.join(''):'')+
- (matches.length?heading(need?'本地匹配':direct?'分区项目':q?'本地项目':'试试这些项目'):'')+
+ (matches.length?heading(need?'本地匹配':direct?'分区项目':q?'本地项目':recent.length?'最近看过':'试试这些项目'):'')+
  matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')+
- (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(q)+'”</span><kbd>'+(direct?'Ctrl + Enter':'Enter')+'</kbd></button>':'')
+ (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(repo||q)+'”</span><kbd>'+(direct?'Ctrl + Enter':'Enter')+'</kbd></button>':'')
  suggest.querySelector('.suggest-label')?.insertAdjacentHTML('beforeend',
   '<span class="search-keys">'+keycap('↑↓')+'选择 '+keycap('Enter')+'确认 '+keycap('Esc')+'收起</span>')
  suggest.querySelectorAll('button').forEach((el,i)=>{
@@ -419,7 +434,7 @@ function searchKeys(evt){
  }
 }
 async function runSearch(q,more=false){
- q=q.trim()
+ q=repositoryName(q)||q.trim()
  if(!q)return
  const s=++seq
  stream.waiting='';stream.batch=false;search.blur();searchUI(false);page='search';query=q;busy=true;error=''
@@ -460,7 +475,7 @@ function shuffled(rs){
  return x
 }
 function openProject(id,rs=shown){
- const r=record(id)
+ const r=record(id)||rs.find(x=>x.id===id)
  if(!r)return
  stream.waiting='';followingList=inMix()&&rs===shown
  randomMode=false
@@ -498,6 +513,7 @@ function updateDescription(){
  btn.hidden=!(zh&&zh!==raw)&&!needTranslation(detail)
  btn.disabled=summaryPending
  btn.textContent=summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'重试翻译'
+ btn.dataset.author=String(!showOriginal&&!!zh&&zh!==raw&&zh===authorSummary(raw))
 }
 async function loadDescription(){
  if(summaryPending||showOriginal||!needTranslation(detail))return
@@ -507,7 +523,7 @@ async function loadDescription(){
  if(r!==detail||!node.isConnected)return
  summaryPending=false
  if(source!==descriptionText(r)){updateDescription();loadDescription();return}
- if(result!==source&&hasHan(result))r.translation=result
+ if(result!==source&&hasHan(result)){r.translation=result;r.translationRevision=translationRevision}
  updateDescription()
 }
 function renderTopics(){
@@ -545,7 +561,9 @@ async function showProject(r,retry=false){
  if(!panel.open)panel.showModal()
  watchImages(panel);warmNext(g)
  if(randomMode||followingList)refreshStatus()
- if(pref.keepHistory)persist('view',{row:{...r,translation:localizedDescription(r)||undefined}})
+ const missing=!r.raw&&!r.desc
+ if(missing)$('#project-text').textContent='正在读取项目介绍…'
+ if(pref.keepHistory&&!missing)persist('view',{row:{...r,translation:localizedDescription(r)||undefined,translationRevision}})
  loadDescription()
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
@@ -558,8 +576,13 @@ async function showProject(r,retry=false){
   for(const k of ['stars','forks','site','license','topics']){
    if((info[k]||info[k]===0)&&info[k]!==detail[k]){detail[k]=info[k];changed=true}
   }
-  if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true;loadDescription()}
+  if(missing){
+   detail.raw=info.raw||info.blocks?.find(([kind,text])=>kind==='p'&&text.length>=16)?.[1]?.slice(0,400)||''
+   changed=true
+   if(pref.keepHistory)persist('view',{row:detail})
+  }else if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true}
   if(changed)about()
+  if(!r.raw&&detail.raw)loadDescription()
   applyGuide(info,current)
   if(studyBlocks.length&&($('#lookup')||playing||!window.getSelection()?.isCollapsed)){
    readyBlocks=info.blocks
@@ -570,14 +593,17 @@ async function showProject(r,retry=false){
   if(!current())return
   if(ex instanceof TypeError||ex instanceof ReferenceError)console.warn('README',ex)
   if(r.raw)showReadme([],true)
-  else $('#preview').innerHTML='<div class="blank">暂时读不到说明，已保留项目简介。<button '+act('preview-retry')+'>重试</button></div>'
+  else{
+   if(missing)$('#project-text').textContent='未能读取项目，请核对仓库地址和网络，或在 GitHub 打开。'
+   $('#preview').innerHTML='<div class="blank">暂时读不到说明。<button '+act('preview-retry')+'>重试</button></div>'
+  }
  }finally{clearTimeout(intro)}
 }
 async function toggleSave(id){
  const r=record(id)
  if(!r)return
  const v=saved(id)
- const row={...r,translation:localizedDescription(r)||undefined}
+ const row={...r,translation:localizedDescription(r)||undefined,translationRevision}
  if(!await persist(v?'unsave':'save',{row}))return
  toast(v?'已取消收藏':'已存入收藏夹')
  if(panel.open&&detail.id===id){about();notes()}
@@ -720,7 +746,7 @@ function onAction(a,v,btn){
  }
 }
 document.addEventListener('click',ev=>{
- if(ev.target.closest('a.need-go'))return
+ if(ev.target.closest('a.need-go,a.quick-demo'))return
  const b=ev.target.closest('[data-a]')
  if(b){onAction(b.dataset.a,b.dataset.v,b);return}
  if(!ev.target.closest('#box'))searchUI(false)
@@ -795,6 +821,6 @@ document.addEventListener('visibilitychange',async()=>{
 
 
 const compact=matchMedia('(max-width:900px)')
-function sizeSearch(){search.placeholder=compact.matches?'搜项目或用途':'想做什么？如在线画流程图'}
+function sizeSearch(){search.placeholder=compact.matches?'搜项目或粘贴链接':'说说想做什么，或粘贴仓库链接'}
 compact.addEventListener('change',sizeSearch);sizeSearch()
 
