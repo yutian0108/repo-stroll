@@ -191,7 +191,7 @@ function stats(r,more=true){
 }
 function project(r){
  const name=r.id.split('/')[1],owner=r.id.split('/')[0]
- return '<article class="card" '+act('open',r.id)+' title="'+e(r.id)+'"><div class="by">'+avatar(r)+'<div class="who"><button class="title" '+act('open',r.id)+'>'+e(name)+'</button><span>'+e(owner)+'</span></div>'+mark(r)+'</div>'+
+ return '<article class="card" '+act('open',r.id)+' title="'+e(r.id)+'"><div class="by">'+avatar(r)+'<div class="who"><button class="title" '+act('open',r.id)+'>'+e(name)+'</button><div class="author-line"><span>'+e(owner)+'</span>'+entryBadge(r)+'</div></div>'+mark(r)+'</div>'+
  '<p class="desc" data-summary="'+e(r.id)+'">'+e(summary(r))+'</p>'+
  (page==='saved'&&r.note?'<p class="note-mini">'+e(r.note)+'</p>':'')+stats(r)+'</article>'
 }
@@ -212,7 +212,7 @@ function match(rs,q,limit=Infinity){
 function listing(){
  if(page==='home'){
   if(pref.feed==='mix')shown=mixedDeck()
-  else if(pref.feed==='collection')shown=db.collection.filter(r=>!group||group===r.group)
+  else if(pref.feed==='collection')shown=collectionMatches()
   else shown=db.feeds[activeKey()]?.items||[]
   if(pref.unread){
    const seen=new Set(lib.history.map(x=>L(x.id)))
@@ -229,6 +229,7 @@ function listing(){
 function redraw(partial=false){
  endWatch.disconnect();imageWatch.disconnect();visibleAvatars.clear()
  if(!partial)fieldBar()
+ renderEntryFilter()
  if(page==='words'){renderWords(partial);return}
  wordEnd.disconnect()
  visibleWords=[]
@@ -531,14 +532,14 @@ async function showProject(r,retry=false){
  '<span>'+(followingList?'第 '+(pos+1)+' 个':(pos+1)+' / '+browse.length)+'</span>'+panelKey('next','ChevronRight','下一个项目','J')+'</div>')+(randomMode||followingList?streamBadge():'')+panelKey('dismiss','X','关闭','Esc')+'</div>'+
  '<div class="stream-wait" role="status" hidden></div><div class="panelbody"><div class="by">'+avatar(r)+'<div class="who"><span>'+e(owner)+'</span><h2>'+e(name)+'</h2></div></div>'+
  '<p id="project-text"></p><button class="text-btn" id="show-source" '+act('original')+' hidden>查看原文</button><div id="project-stats" class="row"></div><div id="topics"></div>'+
- '<div id="project-actions" class="row"></div><div id="project-feedback"></div>'+
+ '<section id="starter" aria-label="上手指南"></section><div id="project-actions" class="row"></div><div id="project-feedback"></div>'+
  (r.tip?'<div class="tip"><strong>'+ico('Sparkles',17)+'可以这样玩</strong><p>'+e(r.tip)+'</p></div>':'')+
  '<div id="notes"></div><section class="readme"><div class="readme-bar row"><strong>'+ico('BookOpen',18)+'README</strong><button class="text-btn" id="readme-focus" aria-keyshortcuts="E" '+act('reader-focus')+' hidden>'+focusLabel(false)+'</button></div><div id="reader-controls"></div>'+
  '<div id="preview"><div class="blank"><span class="spin">'+ico('Loader',20)+'</span> 正在读取项目说明…</div></div>'+
  external(url(r)+'#readme','阅读完整 README '+ico('ArrowUpRight',15),'text-btn')+'</section></div>'
  panel.querySelector('[data-a=prev]').disabled=!pos
  panel.querySelector('[data-a=next]').disabled=pos===browse.length-1&&!randomMode&&!followingList
- about();notes()
+ about();notes();startGuide()
  if(!panel.open)panel.showModal()
  watchImages(panel);warmNext(g)
  if(randomMode||followingList)refreshStatus()
@@ -557,6 +558,7 @@ async function showProject(r,retry=false){
   }
   if(!detail.raw&&info.raw){detail.raw=info.raw;changed=true;loadDescription()}
   if(changed)about()
+  applyGuide(info,current)
   if(studyBlocks.length&&($('#lookup')||playing||!window.getSelection()?.isCollapsed)){
    readyBlocks=info.blocks
    const notice=$('#preview .read-tip')
@@ -640,6 +642,9 @@ function onAction(a,v,btn){
  if(!['search','suggest'].includes(a))searchUI(false)
  if(panel.open)flushNote()
  switch(a){
+ case 'entry-filter':entryFilter=v;redraw();break
+ case 'show-picture':showPictures(Number(v));break
+ case 'releases':showReleases();break
  case 'reload':location.reload();break
  case 'home':leaveArea();break
  case 'nav':if(v==='home')leaveArea();else move(v);break
@@ -656,7 +661,7 @@ function onAction(a,v,btn){
  case 'shuffle':db.collection=shuffled(db.collection);redraw(true);break
  case 'refresh':if(!busy)loadFeed(true);break
  case 'retry':page==='search'?runSearch(query):loadFeed(true);break
- case 'reset':lang='';group='';loadFeed();break
+ case 'reset':lang='';group='';entryFilter='';loadFeed();break
  case 'show-all':prefs({unread:false});redraw(true);break
  case 'original':
   showOriginal=!showOriginal&&!!localizedDescription(detail)
@@ -717,6 +722,7 @@ document.addEventListener('click',ev=>{
 })
 panel.addEventListener('close',async()=>{
  if(panel.open)return
+ closeGuide()
  stream.waiting='';followingList=false;cleanupReader();++previewGen
  processText()
  await flushNote()
@@ -735,7 +741,7 @@ $('#box').addEventListener('focusout',ev=>{
  if(ev.relatedTarget&&!$('#box').contains(ev.relatedTarget))searchUI(false)
 })
 document.addEventListener('keydown',ev=>{
- if(!db||ev.metaKey||ev.ctrlKey||ev.altKey||ev.isComposing||modal.open)return
+ if(!db||ev.metaKey||ev.ctrlKey||ev.altKey||ev.isComposing||modal.open||showroom.open)return
  const key=ev.key.toLowerCase()
  if(key==='escape'){
   stream.waiting='';stream.batch=false

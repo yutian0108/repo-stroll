@@ -1,12 +1,22 @@
 # Repo Stroll · 逛逛 GitHub
 
-**挑一个感兴趣的领域，逛到喜欢的作品，顺便读懂一段英文 README。**
+**从兴趣出发逛开源作品，先看效果，再选在线体验或下载成品。还可以顺手读懂一段英文 README。**
 
-[下载 Windows x64 便携版](https://github.com/yutian0108/repo-stroll/releases/latest/download/RepoStroll-Windows-x64.zip) · [版本历史](https://github.com/yutian0108/repo-stroll/tags)
+[下载 Windows x64 便携版](https://github.com/yutian0108/repo-stroll/releases/latest/download/RepoStroll-Windows-x64.zip) · [v1.1 使用图解](docs/README.md) · [版本历史](https://github.com/yutian0108/repo-stroll/releases)
 
-A Windows app for exploring public GitHub projects and learning English from their READMEs. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in its original context.
+A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
 ![多元发现首页](docs/home.png)
+
+## v1.1 · 先试试，再决定要不要安装
+
+- **想马上玩起来**，进「宝藏库 → 打开即用」，点开 Excalidraw 的「在线体验」。115 个手选项目都标了上手方式，其中 34 个有在线入口。有些网站需要登录。
+- **想先看效果**，打开 Gyroflow，点击截图放大，用左右键看防抖对比动图。多图支持并排查看。部分项目提供官网预览或作者演示视频。
+- **想装到电脑上**，打开 PowerToys，点「下载成品」。默认按本机系统和处理器筛选，可以切换平台或选择全部架构。没找到合适的文件时，可以查看官网或仓库发行页。
+
+![按上手方式筛选作品](docs/collection.png)
+
+联网发现的项目会按仓库主题和 README 线索推断上手方式。信息不足会标为「暂未确认」。例如 Immich 可以体验公开演示，日常管理自己的照片仍需要配置服务。
 
 ## 试试从一个设计项目出发
 
@@ -42,6 +52,7 @@ A Windows app for exploring public GitHub projects and learning English from the
 | / | 搜索项目或领域 |
 | Ctrl + Enter | 在搜索框中直接搜索 GitHub |
 | E | 进入或退出专注阅读 |
+| ← / → | 在放大预览中切换图片 |
 | S | 收藏或取消收藏 |
 | Esc | 关闭查词卡、退出专注阅读或关闭详情 |
 
@@ -73,12 +84,17 @@ work\venv\Scripts\python.exe app.py --headless --port 43847
 在第二个终端依次执行浏览器测试。
 
 ```powershell
+work\venv\Scripts\python.exe -X utf8 tests\test_guide.py
+work\venv\Scripts\python.exe -X utf8 tests\guide_ui.py
 work\venv\Scripts\python.exe -X utf8 tests\interests.py
 work\venv\Scripts\python.exe -X utf8 tests\zones.py
 work\venv\Scripts\python.exe -X utf8 tests\stream.py
 ```
 
 ## 隐私、来源与限制
+
+- 打开详情后按需读取 GitHub 托管的 README 图片，单图最多 10 MB，本地图片缓存上限 64 MB。点击「官网预览」才会读取对应官网的预设图片。图片和视频由原项目提供，可能失效或随版本变化。
+- 点击「查找成品」或「下载成品」会查询 GitHub 最新正式发行版。文件用途与架构根据名称推断，可能漏掉命名特殊的包。外部链接由浏览器打开，不会自动运行文件。请核对作者、来源、系统要求和许可。
 
 - 使用 GitHub 的公开数据。在线搜索与预读会向 GitHub 发送相关查询、主题和仓库名称。未登录访问可能遇到限流，等待期间可浏览内置内容或已有缓存。
 - 中英翻译和词典查询在本机处理，不需要第三方翻译密钥。README 仅展示适合阅读的节选。机译可能误解术语，请对照原文，完整说明以原仓库为准。

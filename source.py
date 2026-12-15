@@ -9,10 +9,11 @@ import json, re, time, urllib.parse as url
 from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
+from guide import extract
 
 BASE = Path(__file__).resolve().parent
 SEED = BASE / 'seed'
-UA = {'User-Agent':'GuangGuangGitHub/1.0 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
+UA = {'User-Agent':'GuangGuangGitHub/1.1 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,60}/[\w.-]{1,125}',re.ASCII)
 LANGS = {'Python':'python','JavaScript':'javascript','TypeScript':'typescript','Go':'go','Rust':'rust','Java':'java','C++':'c++','C':'c','C#':'c%23','Swift':'swift','Kotlin':'kotlin','Dart':'dart','Vue':'vue','HTML':'html','Ruby':'ruby','PHP':'php','Lua':'lua','Shell':'shell','Jupyter Notebook':'jupyter-notebook'}
 PERIOD = ('daily','weekly','monthly')
@@ -112,7 +113,7 @@ def feed(key,lang,blurbs,query='',page=1):
         rows=parse_search(data,blurbs,key=='fresh')
     return dict(items=rows,at=int(time.time()),link=link)
 
-def preview(data):
+def preview(data,repo=None):
     s=data.decode('utf-8','replace')
     match=re.search(r'<script [^>]*data-target="react-app.embeddedData"[^>]*>(.*?)</script>',s,re.S)
     about={}
@@ -121,6 +122,7 @@ def preview(data):
         except (ValueError,KeyError,TypeError): pass
     soup=BeautifulSoup(s,'html.parser')
     doc=soup.select_one('article.markdown-body')
+    guide=extract(doc,repo)
     blocks=[]
     total=0
     if doc:
@@ -134,7 +136,7 @@ def preview(data):
             total+=len(text)
             if total>4000 or len(blocks)>=26: break
     if not about and not blocks: raise ValueError('no preview')
-    return dict(blocks=blocks,at=int(time.time()),raw=cleaned(about.get('description')),
+    return dict(blocks=blocks,at=int(time.time()),guide=guide,raw=cleaned(about.get('description')),
         site=about.get('website') or '',topics=[v['name'] for v in about.get('topics',[])][:15],
         license=((about.get('repo') or {}).get('license') or {}).get('spdxId') or '',
         stars=about.get('stargazerCount'),forks=about.get('forksCount'))
@@ -152,3 +154,4 @@ def image_type(data):
     if data.startswith(b'\xff\xd8'): return 'image/jpeg'
     if data.startswith(b'GIF8'): return 'image/gif'
     if data.startswith(b'RIFF') and data[8:12]==b'WEBP':return 'image/webp'
+    if data[4:12] in (b'ftypavif',b'ftypavis'):return 'image/avif'

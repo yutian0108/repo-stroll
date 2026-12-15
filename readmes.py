@@ -13,6 +13,7 @@ import mistune
 from mistune.plugins.table import table
 from bs4 import BeautifulSoup
 from source import UA, cleaned, valid, preview
+from guide import extract
 
 _adapter=requests.adapters.HTTPAdapter(pool_connections=4,pool_maxsize=6)
 _raw_pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix='markdown')
@@ -36,7 +37,7 @@ def _download(address,limit,partial=False):
                 return bytes(data[:limit]).rsplit(b'\n\n',1)[0]
         return bytes(data)
 
-def markdown_preview(payload):
+def markdown_preview(payload,repo=None):
     text=payload.decode('utf-8-sig','replace')
     if not text.strip() or '\0' in text or re.match(r'(?i)\s*(?:<!doctype html|<html\b)',text):
         raise ValueError('not markdown')
@@ -44,6 +45,7 @@ def markdown_preview(payload):
     # Never inject repository HTML. Convert markup to a small list of plain strings.
     html=mistune.create_markdown(escape=False,plugins=[table])(text)
     doc=BeautifulSoup(html,'html.parser')
+    guide=extract(doc,repo)
     for el in doc.select('script,style,table,nav,svg,pre,iframe,form,template,noscript'):
         el.decompose()
     rows=[]
@@ -64,13 +66,13 @@ def markdown_preview(payload):
         if total>=4000 or len(rows)>=26:break
     if not rows or not any(t[0]!='h' and len(t[1])>=14 for t in rows):
         raise ValueError('no readable text')
-    return dict(blocks=rows,at=int(time.time()),via='markdown')
+    return dict(blocks=rows,at=int(time.time()),via='markdown',guide=guide)
 
 def _raw(repo):
-    return markdown_preview(_download('https://raw.githubusercontent.com/'+repo+'/HEAD/README.md',98304,True))
+    return markdown_preview(_download('https://raw.githubusercontent.com/'+repo+'/HEAD/README.md',98304,True),repo)
 
 def _page(repo):
-    result=preview(_download('https://github.com/'+repo,6_000_000))
+    result=preview(_download('https://github.com/'+repo,6_000_000),repo)
     if not result.get('blocks'):raise ValueError('missing preview')
     return dict(result,via='html')
 
@@ -96,13 +98,13 @@ def fetch_preview(name,hedge=1.25):
     for f in pending:f.cancel()
     raise requests.RequestException('README temporarily unavailable') from last
 
-def get_preview(name,combined,store):
+def get_preview(name,combined,store,with_guide=False):
     if not valid(name):raise ValueError('invalid repository')
     key=name.lower()
     path='readme/'+key.replace('/','--')+'.json'
     old=combined(path)
     if not old or not old.get('blocks'):old=None
-    if old and time.time()-old.get('at',0)<86400:return old
+    if old and 'guide' in old and time.time()-old.get('at',0)<86400:return old
     def refresh():
         try:
             current=fetch_preview(name)
@@ -126,10 +128,14 @@ def get_preview(name,combined,store):
         owner=job is None
         if owner:
             if old:
-                _active[key]=_refresh.submit(refresh)
+                job=_active[key]=_refresh.submit(refresh)
             else:
                 job=_active[key]=Future()
-    if old:return old
+    if old:
+        if with_guide and 'guide' not in old:
+            try:return job.result(timeout=12)
+            except Exception:pass
+        return old
     if owner:
         try:job.set_result(refresh())
         except Exception as exc:job.set_exception(exc)

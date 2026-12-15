@@ -11,6 +11,9 @@ from urllib.parse import urlsplit, parse_qs, unquote
 import requests
 import sqlite3
 import socket
+import platform
+from releases import latest
+from pictures import picture, SITES
 from source import BASE, SEED, read, feed, avatar, image_type, valid, LANGS, PERIOD
 from readmes import get_preview
 from translate import render
@@ -152,11 +155,11 @@ def cached_feed(key,lang='',force=False,query='',page=1):
         if cached:return {**cached,'offline':True}
         raise
 
-def detail(name):
+def detail(name,with_guide=False):
     def store(path,data):
         write(HOME/path,data)
         trim('readme',350)
-    return get_preview(name,combined,store)
+    return get_preview(name,combined,store,with_guide)
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -203,14 +206,19 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/search':
                 return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1))))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.1.0'))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},
-                collection=collection,library=state(),languages=list(LANGS)))
+                collection=collection,library=state(),languages=list(LANGS),
+                system=platform.system().lower(),cpu=platform.machine().lower(),siteShots=SITES))
         if p=='/api/library':return self.send(state())
         if p=='/api/feed':
             return self.send(cached_feed(q['key'],q.get('lang',''),q.get('force')=='1'))
-        if p=='/api/preview':return self.send(detail(q['id']))
+        if p=='/api/preview':return self.send(detail(q['id'],q.get('guide')=='1'))
+        if p=='/api/releases':return self.send(latest(q['id']))
+        if p=='/api/picture':
+            data=picture(q['id'],int(q['slot']),q.get('site')=='1',combined,HOME,write)
+            return self.send(data,kind=image_type(data),cache=True)
         if p.startswith('/avatar/'):
             owner=unquote(p[8:]).lower()
             if not valid(owner+'/x'):return self.send({},404)
