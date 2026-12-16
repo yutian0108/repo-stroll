@@ -14,15 +14,19 @@ from wording import phrase, SHORT
 engine=Path(__file__).resolve().parent/'engine'
 guard=threading.Lock()
 @lru_cache(maxsize=1)
-def load():
+def runtime():
     global _dll
-    import sentencepiece
     _dll=os.add_dll_directory(str(engine))
     sys.path.insert(0,str(engine))
     import _ext
+    return _ext
+
+@lru_cache(maxsize=1)
+def load():
+    import sentencepiece
     # Loading from bytes supports paths containing non-ASCII characters on Windows.
     files={p.name:p.read_bytes() for p in (engine/'model').iterdir() if p.is_file()}
-    model=_ext.Translator('en-zh',device='cpu',intra_threads=3,inter_threads=1,files=files)
+    model=runtime().Translator('en-zh',device='cpu',intra_threads=3,inter_threads=1,files=files)
     tokenizer=sentencepiece.SentencePieceProcessor(model_proto=(engine/'sentencepiece.model').read_bytes())
     return model,tokenizer
 
@@ -69,6 +73,9 @@ def _part(part,values):
 @lru_cache(maxsize=2400)
 def _render(text,literals):
     if not text or text in literals or not re.search('[a-zA-Z]{2}',text):return text
+    # The English model only accepts English segments. Never rewrite the
+    # punctuation or framework names in an already Chinese paragraph.
+    if re.search('[一-鿿]',text):return text
     if re.search(r'\{\s*\d+\s*\}',text):return text
     # Translate navigation labels separately and retain the separators.
     pieces=re.split(r'(\s+[·•|]\s+)',text)

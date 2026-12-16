@@ -9,6 +9,7 @@ const topicNames={
  'open-source':'开源','cross-platform':'跨平台','self-hosted':'可自行部署','developer-tools':'开发工具','developer-experience':'开发体验','cli':'命令行工具','command-line':'命令行','frontend':'前端','backend':'后端','dashboard':'仪表盘','awesome-list':'精选资源','documentation':'文档','tutorial':'教程','artificial-intelligence':'人工智能','machine-learning':'机器学习','deep-learning':'深度学习','computer-vision':'计算机视觉','large-language-models':'大语言模型','llm':'大语言模型','text-to-image':'文生图','image-generation':'图像生成','agent-skills':'智能体技能'
 }
 function topicLabel(topic){
+ if(locale!=='zh')return topic
  const slug=topic.toLowerCase()
  if(Object.hasOwn(topicNames,slug))return topicNames[slug]
  const term=slug.replaceAll('-',' ')
@@ -158,6 +159,7 @@ for(const [en,zh] of [
  ['Read and follow our Code of Conduct.','请阅读并遵守我们的行为准则。']
 ])reviewed.set(en,zh)
 function curatedTranslation(t){
+ if(locale!=='zh')return
  if(reviewed.has(t))return reviewed.get(t)
  const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
  if(heading&&/^[A-Z]/.test(heading[1]))return '什么是 '+heading[1]+'？'
@@ -171,7 +173,10 @@ function readmeLiterals(text,inline,repo){
   for(let i=haystack.indexOf(name);i>=0;i=haystack.indexOf(name,i+name.length)){
    if(i&&/\w/.test(text[i-1])||/\w/.test(text[i+v.length]||''))continue
    const original=text.slice(i,i+v.length)
-   if(/[A-Z\d]/.test(original)||v.includes('-')||text===original)terms.push(original)
+   const rest=text.slice(i+v.length)
+   if(/[A-Z\d]/.test(original)||v.includes('-')||text===original||
+      /^\s*=(?![=>])/.test(rest)||/^(?:\s+(?:is|was|provides|offers|lets|supports|helps|can|includes)\b|[一-鿿])/i.test(rest)||
+      (original.length>=4&&!/^(?:this|that|from|with|your|will|when|more|have|read|help|some|into|uses?|using|build|install|open|start|data|code|project|about|file|example|test|learn|make|run|work|search|view|create|download|support|source|tools?|editors?|design|images?|photos?|files?|music|video|games?|drawing|server|client|library|windows|language|application|browser|markdown|mobile|desktop|docs|readme)$/i.test(original)))terms.push(original)
   }
  }
  return [...new Set(terms)].filter(s=>s&&s.length<=200).slice(0,48)

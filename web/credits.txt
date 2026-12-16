@@ -2,6 +2,15 @@
 
 GitHub 项目资料、README 节选和头像归作者所有。项目详情均附原仓库入口。
 
+Optional language packs, downloaded separately on request
+
+Argos Translate package index — https://github.com/argosopentech/argospm-index
+Chinese → English 1.9, English ↔ Japanese 1.1, English → Spanish 1.0, Spanish → English 1.9.
+The original archives and their README files are kept in the local languages directory.
+OPUS data — https://opus.nlpl.eu/
+OPUS-MT — Jörg Tiedemann and Santhosh Thottingal, 2020.
+Japanese packs include dictionary data from Wiktionary via Wiktextract.
+
 Open source engine and design components
 
 OPUS-MT English-Chinese via Argos Translate 1.9 — https://argos-net.com/v1/translate-en_zh-1_9.argosmodel

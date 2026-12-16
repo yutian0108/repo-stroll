@@ -17,7 +17,7 @@ from pictures import picture, SITES
 from source import BASE, SEED, read, feed, image_type, valid, LANGS, PERIOD, manual_search
 from avatars import AvatarStore
 from readmes import get_preview
-from translate import render
+import languages
 
 HOME = Path(os.getenv('GUANG_HOME') or Path(os.environ.get('LOCALAPPDATA',Path.home()))/'GuangGuangGitHub')
 WEB=BASE/'web'
@@ -130,7 +130,7 @@ def action(body):
                     existing.add(item['id'].lower())
         elif cmd=='prefs':
             for k,v in body['prefs'].items():
-                if k in ('lang','theme','mode','feed','english','motion','unread','keepHistory','period') and type(v) in (bool,str):
+                if k in ('locale','lang','theme','mode','feed','english','motion','unread','keepHistory','period') and type(v) in (bool,str):
                     s['prefs'][k]=v if type(v)==bool else v[:30]
         else:raise ValueError('command')
         if original and cmd!='clear':write(HOME/'previous.json',original)
@@ -205,16 +205,21 @@ class Handler(BaseHTTPRequestHandler):
                 literals=body.get('literals',[])
                 if not isinstance(literals,list) or len(literals)>48 or not all(isinstance(t,str) and len(t)<=200 for t in literals):
                     raise ValueError('literals')
-                return self.send(dict(text=render(text,literals)))
+                result=languages.translate(HOME,text,literals,body.get('source','en'),body.get('target','zh'))
+                return self.send(dict(text=result))
+            if p=='/api/languages':
+                languages.install(HOME,body['pair'])
+                return self.send(languages.status(HOME))
             if p=='/api/search':
                 provider=body.get('provider','') if body.get('manual') is True else None
                 return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1)),provider))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.2'))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.4.0'))
+        if p=='/api/languages':return self.send(languages.status(HOME))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},
                 collection=collection,library=state(),languages=list(LANGS),cachedAvatars=avatars.known(),
-                system=platform.system().lower(),cpu=platform.machine().lower(),siteShots=SITES))
+                packs=languages.status(HOME),system=platform.system().lower(),cpu=platform.machine().lower(),siteShots=SITES))
         if p=='/api/library':return self.send(state())
         if p=='/api/feed':
             return self.send(cached_feed(q['key'],q.get('lang',''),q.get('force')=='1'))

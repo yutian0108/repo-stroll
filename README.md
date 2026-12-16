@@ -6,7 +6,18 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
-## v1.3.2 · 回车直接搜索 GitHub
+## v1.4.0 · 切换界面和阅读语言
+
+点右上角的齿轮，在 **界面与翻译 · Language** 中选简体中文、English、日本語 或 Español。设置会保存在本机，项目简介和 README 使用同一种目标语言。点击「查看原文」可核对简介，README 支持双语、原文和译文。生词本使用的词典仍提供英汉释义。
+
+Choose **Settings → Language** for the interface, project descriptions and README excerpts. The interface switches immediately. If a local translation pack is needed, the original stays readable while the download finishes.
+
+- 中文简介里的项目名和框架名会尽量保留原样。例如 `litemall = Spring Boot后端` 和 `基于springboot cloud构建`，中文模式下直接显示原文。不同语言分开缓存，旧版机译不会覆盖原文。
+- 英文转中文的模型已随应用打包。切换到英文会按需下载中文转英文的模型，约 75 MB。选择日语或西班牙语还会分别下载约 121 MB 或 88 MB 的模型。阅读日语或西班牙语原文时，可以在「其他原文语言」中安装对应的输入语言包。
+- 语言包来自 [Argos 软件包索引](https://github.com/argosopentech/argospm-index)，通过 SHA-256 校验后保存在 `%LOCALAPPDATA%\GuangGuangGitHub\languages`。下载请求不含简介、README 或个人笔记。下载中断可在设置中重试，安装后翻译可离线运行。
+- 自动识别短句可能出错，非英语之间的翻译会经英语中转。机译和自动检查仍有局限，重要信息请核对原文。
+
+## 回车直接搜索 GitHub
 
 按 **/**，输入「前端」，按 **Enter** 直接搜索 GitHub。想进分区、按用途找工具或打开具体仓库，可以点击对应建议，也可以按 **↓** 选中再回车。在线查询没有结果或网络异常时，可手动查看本地匹配。
 
@@ -123,6 +134,7 @@ work\venv\Scripts\python.exe app.py --headless --port 43847
 $env:TEST_URL = "http://127.0.0.1:43847/"
 work\venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
 work\venv\Scripts\python.exe -X utf8 tests\experience.py
+work\venv\Scripts\python.exe -X utf8 tests\locales.py
 work\venv\Scripts\python.exe -X utf8 tests\search.py
 work\venv\Scripts\python.exe -X utf8 tests\needs.py
 work\venv\Scripts\python.exe -X utf8 tests\guide_ui.py
@@ -139,7 +151,7 @@ work\venv\Scripts\python.exe -X utf8 tests\stream.py
 - 点击「查找成品」或「下载成品」会查询 GitHub 最新正式发行版。文件用途与架构根据名称推断，可能漏掉命名特殊的包。外部链接由浏览器打开，不会自动运行文件。请核对作者、来源、系统要求和许可。
 
 - 使用 GitHub 的公开数据。在线搜索与预读会向 GitHub 发送相关查询、主题和仓库名称。未登录访问可能遇到限流，等待期间可浏览内置内容或已有缓存。
-- 中英翻译和词典查询在本机处理，不需要第三方翻译密钥。README 仅展示适合阅读的节选。机译可能误解术语，请对照原文，完整说明以原仓库为准。
+- 翻译和词典查询在本机处理，不需要第三方翻译密钥。README 仅展示适合阅读的节选。机译可能误解术语，请对照原文，完整说明以原仓库为准。
 - 收藏、笔记、设置和最近足迹保存在 `%LOCALAPPDATA%\GuangGuangGitHub`。推荐偏好、生词、随机浏览路径与部分缓存位于当前浏览器的本地存储。切换浏览器或设备前请先导出生词和收藏。
 - 本地收藏不会改变你的 GitHub 星标。没有后台定时任务。
 - 这是独立项目，与 GitHub 官方无隶属关系。项目简介及 README 内容来自相应仓库。模型、词典、图标、字体等组件的来源和许可见 [第三方说明](web/credits.txt)。

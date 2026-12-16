@@ -102,7 +102,7 @@ function findAreas(q){
  if(!t)return []
  const ranked=[]
  for(const spec of areas.values()){
-  let score=foldInterest(spec.name)===t?110:0
+  let score=[spec.name,ui(spec.name)].some(name=>foldInterest(name)===t)?110:0
   for(const term of spec.terms){
    if(t===term){score=Math.max(score,100);break}
    if(term.length<2)continue

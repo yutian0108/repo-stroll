@@ -1,8 +1,16 @@
-逛逛 GitHub  ｜  Repo Stroll v1.3.2
+逛逛 GitHub  ｜  Repo Stroll v1.4.0
 Windows x64 便携版
 
 完整解压后双击「逛逛GitHub.exe」，请保留同目录的 _internal 文件夹。
 应用会启动仅在本机运行的阅读服务，并用浏览器显示界面。
+
+语言 / Language
+  右上角齿轮 → 界面与翻译，选择简体中文、English、日本語 或 Español。
+  界面立即切换。简介、README 在本机翻译。首次切换时按需下载语言包，进度在设置中显示。
+  日语和西班牙语原文可在「其他原文语言」中安装对应的输入语言包。非英语之间经英语中转，请对照原文。
+  Settings → Language changes the interface, project descriptions and README translations.
+  設定の「言語」で表示と翻訳の言語を変更できます。
+  En Ajustes, elige el idioma de la interfaz y de las traducciones.
 
 先试一次
   在搜索框输入「前端」，按回车直接搜索 GitHub。想按用途推荐，输入「在线画流程图」并选择「画流程图」。

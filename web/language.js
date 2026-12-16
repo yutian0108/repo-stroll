@@ -5,7 +5,7 @@ const hasHan=s=>/[\u3400-\u9fff]/.test(s)
 const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》｜\r\n]+/gu
 // Tokens inside Chinese copy are often names of providers, models or
 // packages. Only count the remaining prose when deciding to translate.
-const technicalNames=/\b(?:(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
+const technicalNames=/\b(?:(?:spring[ -]?(?:boot(?:[ -]?cloud)?|cloud(?:[ -]?alibaba)?|security|mvc|framework|data(?: jpa)?)|mybatis(?:[ -]?plus)?|vue(?:\.js)?|element[ -]?plus|ant[ -]?design|react[ -]?native)(?:[ -]?v?\d+(?:\.[\dx]+)*)?|[a-z_][\w.-]*(?=\s*=(?![=>]))|(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
 const numberTokens=/\d+(?:[.,]\d+)*/g
 const measurements=/(?:>=|<=|==|!=|[<>≥≤^~$€£])\s*v?\d+(?:\.\d+)*|v?\d+(?:\.\d+)*\+|\d+(?:[.,]\d+)*\s*(?:[KMGT]i?B(?:\/s)?|[KMGT]?Hz|fps|dpi|px|ms|µs|ns|%)(?!\w)/gi
 const settingsTokens=/(?:--[\w-]+(?:=[^\s,;，。]+)?|\b[A-Za-z_]\w*=(?![=>])[^\s,;，。]+|(?:\.{1,2}\/|~\/)[\w./+-]+|\.env(?:\.[\w-]+)*|@[\w.-]+\/[\w.-]+(?:@[\w.^~+-]+)?)/g
@@ -17,19 +17,29 @@ function keepsDetails(source,zh,literals=[]){
  const required=[...(source.match(technicalNames)||[]),...(source.match(measurements)||[]),...settingValues(source),...literals]
  return required.every(value=>!value||!source.includes(value)||zh.includes(value))
 }
-function proseIn(run,literals=[]){
+function proseIn(run,literals=[],embedded=false){
  let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ').replace(technicalNames,' ')
  for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
  const words=clean.match(/[A-Za-z]{2,}/g)||[]
  if(words.length===0)return false
+ // Inside Chinese sentences, short noun groups are usually names, even
+ // for unknown products written entirely in lowercase.
+ if(embedded&&words.length<=4&&!/\b(?:is|are|for|and|or|with|without|only|not|no|do|use|run|install|see|read|build|must|please|can|supports?|requires?|download|click|learn|start|try|open|visit|more|how|the|your)\b/i.test(clean))return false
  if(words.length===1)return /^(?:installation|install|usage|overview|features|download|supports?|license|examples|documentation|contributing|note|warning|run|use|see|read|build|preview|requires?|requirements|setup|important|update|quickstart)$/i.test(words[0])
  if(/^(?:npm|pnpm|yarn|git|pip|cargo|docker)\s/i.test(clean.trim())&&words.length<=3)return false
  return words.some(w=>/[a-z]/.test(w))&&!/^(?:Maple Mono|Nerd Fonts?|Visual Studio Code|IntelliJ IDEA|Android Studio|Mac OS|GitHub Actions|GitHub Pages|Source Code Pro)$/i.test(clean.trim())
 }
+function embeddedName(text,match){
+ return /[\u3400-\u9fff]\s*$/u.test(text.slice(0,match.index))||/^\s*[\u3400-\u9fff]/u.test(text.slice(match.index+match[0].length))
+}
 function hasEnglishProse(text,literals=[]){
  if(!text||!/[a-z]{2}/i.test(text))return false
- if(!hasHan(text))return /[a-z]{2}/i.test(text.replace(technicalNames,' '))
- for(const m of text.matchAll(mixedRuns))if(proseIn(m[0],literals))return true
+ if(!hasHan(text)){
+  let clean=text.replace(technicalNames,' ')
+  for(const value of literals)if(value)clean=clean.replaceAll(value,' ')
+  return /[a-z]{2}/i.test(clean)
+ }
+ for(const m of text.matchAll(mixedRuns))if(proseIn(m[0],literals,embeddedName(text,m)))return true
  return false
 }
 function splitLongRun(text){
@@ -47,7 +57,21 @@ function splitLongRun(text){
  return chunks
 }
 async function translateProse(job){
- const {text,literals}=job
+ const {text,literals,target}=job
+ const lang=inputLanguage(text)
+ if(missingPacks(lang,target).length)return text
+ if(target!=='zh'||!['en','zh'].includes(lang)){
+  if(lang===target)return text
+  const output=[]
+  for(const chunk of splitLongRun(text)){
+   if(job.turn!==localeTurn||![...job.targets].some(el=>!el||el.isConnected))return text
+   const keep=literals.filter(t=>chunk.includes(t))
+   const result=await api('translate',{text:chunk,source:lang,target,literals:keep},30000)
+   if(!keepsDetails(chunk,result.text,keep))return text
+   output.push(result.text)
+  }
+  return output.join(' ')
+ }
  const mixed=hasHan(text)
  if(mixed){
   const supplied=authorSummary(text)
@@ -57,7 +81,7 @@ async function translateProse(job){
  let offset=0,out=''
  for(const run of runs){
   const raw=run[0]
-  if(mixed&&!proseIn(raw,literals))continue
+  if(mixed&&!proseIn(raw,literals,embeddedName(text,run)))continue
   const body=mixed?raw.trim().replace(/^[|•·\s]+|[|•·\s]+$/g,''):raw.trim()
   if(!body)continue
   const start=run.index+raw.indexOf(body)
@@ -101,11 +125,12 @@ function indexIntroductions(fields){
  }
 }
 function suppliedIntro(repo,raw){
+ if(locale!=='zh')return ''
  const intro=repo.id&&suppliedIntros.get(L(repo.id))
  return intro?.raw===raw?intro.zh:''
 }
 const descriptionText=r=>r.raw||r.desc||''
-const translationRevision='checked-v5'
+const translationRevision=()=>'checked-v7:'+locale
 // A useful Chinese summary can still omit constraints from the English half.
 // If so, translate that half too. Keeping both is safer than hiding a warning.
 function extraRestrictions(en,zh){
@@ -145,6 +170,12 @@ function authorSummary(raw){
 function localizedDescription(r){
  const raw=descriptionText(r)
  if(!raw)return ''
+ if(locale!=='zh'||['es','ja'].includes(inputLanguage(raw))){
+  if(!canRead(raw))return raw
+  if(r.translationRevision===translationRevision()&&r.translation&&keepsDetails(raw,r.translation,readmeLiterals(raw,[],r)))return r.translation
+  return cachedSummary(r)||''
+ }
+ if(hasHan(raw)&&!hasEnglishProse(raw,readmeLiterals(raw,[],r)))return raw
  // Preserve hand-written introductions while repairing untranslated snapshots.
  if(r.tip&&r.desc&&r.desc!==raw&&hasHan(r.desc))return r.desc
  const author=authorSummary(raw)
@@ -153,12 +184,12 @@ function localizedDescription(r){
     !r.translation&&keepsDetails(raw,r.desc))return r.desc
  const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
  if(reviewed)return reviewed
- if(r.translationRevision===translationRevision&&r.translation&&r.translation!==raw&&hasHan(r.translation)&&
+ if(r.translationRevision===translationRevision()&&r.translation&&r.translation!==raw&&hasHan(r.translation)&&
     keepsDetails(raw,r.translation,readmeLiterals(raw,[],r)))return r.translation
  return cachedSummary(r)||''
 }
 function needTranslation(r){
- return !localizedDescription(r)&&hasEnglishProse(descriptionText(r))
+ return !localizedDescription(r)&&canRead(descriptionText(r))
 }
 function translateDescription(r,node,priority){
  const raw=descriptionText(r)

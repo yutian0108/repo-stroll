@@ -12,6 +12,22 @@ from translate import render, _render
 
 
 class Names(unittest.TestCase):
+    def test_project_and_framework_names(self):
+        cases = [
+            '又一个小商城。 litemall = Spring Boot后端 + Vue管理员前端 + 微信小程序用户前端 + Vue用户移动端',
+            '基于springboot cloud构建的一个商城项目，包括前端，后端和H5应用，小程序，作为zscat应用实践的模板项目。',
+            'litemall = Spring Boot', 'other-shop = Spring Cloud Alibaba',
+            'springboot cloud', 'SpringBoot2.x', 'SpringCloudAlibaba', 'spring-boot',
+        ]
+        with patch('translate.sentence', side_effect=AssertionError('unexpected model call')):
+            for text in cases:
+                with self.subTest(text=text):
+                    self.assertEqual(render(text), text)
+        names = ['litemall', 'Spring Boot', 'Vue', 'springboot cloud']
+        masked, values = protect('用litemall和Spring Boot、Vue以及springboot cloud开发', ['litemall'])
+        self.assertEqual(list(values.values()), names)
+        self.assertEqual(masked, '用{1}和{2}、{3}以及{4}开发')
+
     def test_identifiers(self):
         names = ['chatgpt2api', 'chat2api', 'grok2api', 'sub2api', 'flow2api',
                  'newapi', 'GPT-4o', 'Qwen2.5', 'OpenAI', 'Node.js', 'WebGL2']

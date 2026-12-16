@@ -48,6 +48,7 @@ function interpretNeed(raw,nearby=[]){
  let best=null,score=0,alternative=''
  const consider=(task,n,alt='')=>{if(n>score){score=n;best=task;alternative=alt}}
  for(const t of tasks){
+  if(locale!=='zh'&&foldNeed(ui(t.name))===text)consider(t,100)
   if(replace)for(const a of t.instead)if(containsNeed(text,a))consider(t,100+a.length,a)
   for(const term of t.terms)if(containsNeed(text,term))consider(t,term.length+(text===term?8:0))
  }
@@ -165,7 +166,7 @@ function emptyNeed(pool){
 }
 function needProject(r){
  const g=needGuide(r),name=label(r),owner=r.id.split('/')[0]
- const reason=zone.need.task.picks[L(r.id)]
+ const reason=locale==='zh'&&zone.need.task.picks[L(r.id)]
  const first=shown[0]?.id===r.id
  const picked=starterGuides[L(r.id)]
  const site=httpsEntry(picked?.demo||picked?.download)

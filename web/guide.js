@@ -66,7 +66,7 @@ function renderGuide(info){
  const download='<button '+act('releases')+' class="try-download">'+ico('Download',17)+'<span>'+
   (hasDownload?'下载成品':'查找成品')+'<small>'+(g.download?'官网 · GitHub':'GitHub 发行版')+'</small></span>'+ico('ChevronRight',15)+'</button>'
  root.innerHTML='<div class="entry-line"><strong class="difficulty '+g.level+'">'+ico(symbol,14)+title+'</strong><span>'+
-  e(g.note||hint)+'</span></div><div class="entry-links">'+demo+download+'</div><div id="showcase" hidden></div>'
+  e(locale==='zh'&&g.note||ui(hint))+'</span></div><div class="entry-links">'+demo+download+'</div><div id="showcase" hidden></div>'
  const video=launchLink(g.video,'演示视频','Play','video-link')
  if(video)root.querySelector('.entry-links').insertAdjacentHTML('beforeend',video)
  const site=db.siteShots?.[L(detail.id)]

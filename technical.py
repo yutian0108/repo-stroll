@@ -125,6 +125,7 @@ _CODE=re.compile(
  r'\x60+[^\x60\n]+\x60+|https?://[^\s<>()\x60]+|'
  r'(?<![\w.-])(?:--[\w-]+(?:=(?:"[^"\n]+"|[^\s,;\x60]+))?|'
  r'[A-Za-z_]\w*=(?:"[^"\n]+"|[^\s,;\x60=<>]+)|'
+ r'[a-zA-Z_][\w.-]*(?=\s*=(?![=>]))|'
  r'@[\w.-]+/[\w.-]+(?:@[\w.^~+-]+)?|[\w.+-]+@[\w.-]+\.\w+|'
  r'(?:Ctrl|Cmd|Alt|Shift|Meta|Command|Option|⌘|⇧|⌥|⌃)(?:\s*\+\s*[\w⌘⇧⌥⌃]+)+|'
  r'(?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*\(\)|'
@@ -139,6 +140,7 @@ _MEASURE=re.compile(
  r'(?:\s*(?:[KMGTPE]i?B(?:/s)?|[KMGT]?(?:bps|Hz)|fps|dpi|px|MP|ms|µs|ns|GBps|MBps|s|%|×|°[CF]))?(?![\w-])',re.ASCII|re.I)
 _PRODUCT=re.compile(
  r'(?<![\w-])(?:C\+\+(?:\d+)?|[CF]#|\.NET(?: Core)?(?: \d+(?:\.\d+)*)?|'
+ r'(?i:spring[ -]?(?:boot(?:[ -]?cloud)?|cloud(?:[ -]?alibaba)?|security|mvc|framework|data(?: jpa)?)|mybatis(?:[ -]?plus)?|vue(?:\.js)?|element[ -]?plus|ant[ -]?design|react[ -]?native)(?:[ -]?v?\d+(?:\.[\dx]+)*)?|'
  r'GitHub (?:Pages|Actions|Desktop)|Visual Studio Code|Tailwind CSS|OBS Studio|Android Studio|'
  r'React Native|Visual Studio|Moonlight|Whisper|Bootstrap|Photoshop|Weblate|WebAssembly|Mastodon|'
  r'webpack|Vite|gradlew|GNU (?:Affero )?General Public License(?: v?\d+(?:\.\d+)*)?|'
@@ -159,7 +161,7 @@ _TERM=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(TERMS,key=len,reverse=Tr
 _SLOT=re.compile(r'\{\s*(\d{1,3})\s*\}')
 _MARK=re.compile(r'(\{\d+\})')
 
-def protect(text,literals,*,originals=None):
+def protect(text,literals,*,originals=None,translate_terms=True):
     spans=[]
     def add(start,end,value):
         if any(a<end and start<b for a,b,_ in spans):return
@@ -173,23 +175,27 @@ def protect(text,literals,*,originals=None):
             if value:fixed.append((m.start(),m.start()+len(value),value))
     for literal in sorted(set(literals),key=len,reverse=True):
         if not literal:continue
-        for m in re.finditer(r'(?<!\w)'+re.escape(literal)+r'(?!\w)',text):
+        left = r'(?<!\w)' if re.match(r'\w', literal[0], re.ASCII) else ''
+        right = r'(?!\w)' if re.match(r'\w', literal[-1], re.ASCII) else ''
+        for m in re.finditer(left+re.escape(literal)+right,text,re.ASCII):
             fixed.append((m.start(),m.end(),literal))
     for item in sorted(fixed,key=lambda span:span[0]-span[1]):
         add(*item)
-    for m in re.finditer(r'\bAI agents?\b',text):
-        add(m.start(),m.end(),TERMS[m[0].lower()])
-    for m in re.finditer(r'(?<=\bagent with )memory\b|(?<=\bassistant with )memory\b',text,re.I):
-        add(m.start(),m.end(),'记忆能力')
-    for m in re.finditer(r'(?<= )flags?\b',text,re.I):
-        if re.search(r'(?:--?[\w-]+|\x60--?[\w-]+\x60) $',text[:m.start()]):
-            add(m.start(),m.end(),'参数')
+    if translate_terms:
+        for m in re.finditer(r'\bAI agents?\b',text):
+            add(m.start(),m.end(),TERMS[m[0].lower()])
+        for m in re.finditer(r'(?<=\bagent with )memory\b|(?<=\bassistant with )memory\b',text,re.I):
+            add(m.start(),m.end(),'记忆能力')
+        for m in re.finditer(r'(?<= )flags?\b',text,re.I):
+            if re.search(r'(?:--?[\w-]+|\x60--?[\w-]+\x60) $',text[:m.start()]):
+                add(m.start(),m.end(),'参数')
     for pattern in (_LITERAL,_EMOJI):
         for m in pattern.finditer(text):
             value=m.group().rstrip('.,;:') if pattern is not _EMOJI else m.group()
             add(m.start(),m.start()+len(value),value)
-    for m in _TERM.finditer(text):
-        add(m.start(),m.end(),TERMS[m.group().lower()])
+    if translate_terms:
+        for m in _TERM.finditer(text):
+            add(m.start(),m.end(),TERMS[m.group().lower()])
     values={}
     pos=0
     pieces=[]

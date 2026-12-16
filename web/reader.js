@@ -138,6 +138,10 @@ function sentenceParts(t,literals=[]){
  if(alert)parts[0]=(alert+(parts[0]||'')).trim()
  return parts
 }
+function studyLine(text,literals){
+ // English originals remain selectable for word lookup even with an English UI.
+ return canRead(text,literals)||locale==='en'&&inputLanguage(text)==='en'&&hasEnglishProse(text,literals)
+}
 function linesFrom(blocks){
  const out=[]
  for(const [tag,txt,inline=[]] of blocks){
@@ -146,11 +150,11 @@ function linesFrom(blocks){
   const t=txt.replace(/\s+([,.:;!?])(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim()
   if(!t||/[•·|]/.test(t)&&(t.split(/[•·|]/).length>=4)||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
   const literals=inline.filter(s=>s.length<=200).slice(0,48)
-  const hasEnglish=hasEnglishProse(t,literals)
+  const hasEnglish=studyLine(t,literals)
   if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish,literals})
   else for(const s of sentenceParts(t,literals)){
    if(s.length<2)continue
-   out.push({tag,text:s,english:hasEnglishProse(s,literals),literals:literals.filter(v=>s.includes(v))})
+   out.push({tag,text:s,english:studyLine(s,literals),literals:literals.filter(v=>s.includes(v))})
   }
  }
  return out
@@ -173,7 +177,7 @@ function tokens(s){
  return html+e(s.slice(last))
 }
 function controls(){
- $('#reader-controls').innerHTML='<div class="row read-settings"><div class="options reader-modes">'+[['both','双语'],['en','原文'],['zh','中文']].map(([k,t])=>'<button '+act('read-mode',k)+' class="'+(readingMode===k?'on':'')+'" aria-pressed="'+(readingMode===k)+'">'+t+'</button>').join('')+'</div>'+
+ $('#reader-controls').innerHTML='<div class="row read-settings"><div class="options reader-modes">'+[['both','双语'],['en','原文'],['zh',locale==='zh'?'中文':languageNames[locale]]].map(([k,t])=>'<button '+act('read-mode',k)+' class="'+(readingMode===k?'on':'')+'" aria-pressed="'+(readingMode===k)+'">'+t+'</button>').join('')+'</div>'+
  '<button id="review-here" class="review-here" '+act('practice-here')+' title="只复习从这篇 README 收录的生词" hidden></button>'+
  '<button class="pace" '+act('rate')+' title="切换朗读语速">'+ico('Headphones',15)+speechRate+'×</button></div>'+
  '<div class="read-tip">'+(readingMode==='zh'?'切换到双语或原文，点词查看释义。':readingMode==='en'?'先读英文，卡住时只看这一句的译文。':'点词查义，划选短语，点击喇叭听原句。')+'</div>'
@@ -187,8 +191,8 @@ function showReadme(blocks,missing=false){
  if(reuse)rows=saved.rows
  else if(preparedRead&&preparedRead.blocks===blocks){rows=preparedRead.rows;preparedRead=null}
  else rows=linesFrom(blocks||[])
- if(!reuse&&(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&hasEnglishProse(raw))){
-  if(raw)rows=[{tag:'h',text:'项目简介',english:false},...linesFrom([['p',raw]]),...rows]
+ if(!reuse&&(!rows.length||!rows.some(x=>x.english&&x.text.length>=18)&&raw.length>18&&canRead(raw))){
+  if(raw)rows=[{tag:'h',text:ui('项目简介'),english:false},...linesFrom([['p',raw]]),...rows]
  }
  let holder=$('#preview')
  if(reuse){
@@ -223,7 +227,12 @@ async function translateRow(i,el){
  if(requested)zh=await translate(t,el,2,literals)
  if(gen!==previewGen||!el.isConnected||studyBlocks[i]!==row)return
  el.classList.remove('waiting')
- if(requested&&zh===t&&proseIn(t,literals)){
+ if(requested&&zh===t&&canRead(t,literals)&&(locale!=='zh'||inputLanguage(t)!=='en'||proseIn(t,literals))){
+  if(missingPacks(inputLanguage(t)).length){
+   el.hidden=false
+   el.innerHTML='<span class="translation-fallback">'+e(t)+'</span><small>'+ui('请在设置中下载语言包')+'</small>'
+   return
+  }
   el.hidden=false
   el.innerHTML='<span class="translation-fallback">'+e(t)+'</span><small>已保留原文</small> <button class="text-btn" '+act('retry-line',i)+'>重试翻译</button>'
   return
@@ -270,12 +279,13 @@ function drawText(reuse=false){
   const read='<div data-line="'+i+'" class="pair'+(heading?' heading':'')+(!r.english?' native':'')+'">'
   if(!r.english)return read+'<div>'+e(r.text)+'</div></div>'
   // Write known translations into the first layout, including return trips.
-  const hit=curatedTranslation(r.text)||suppliedIntro(detail,r.text)||
+  const src=inputLanguage(r.text)
+  const hit=(!canRead(r.text,r.literals)&&r.text)||curatedTranslation(r.text)||suppliedIntro(detail,r.text)||
    (transCache.size&&transCache.get(translationKey(r.text,readmeLiterals(r.text,r.literals,detail))))
   if(hit)r.zh=hit
-  const chinese=hit?'<div class="zh-line" lang="zh-CN"'+(hit===r.text&&readingMode==='both'?' hidden':'')+'>'+e(hit)+'</div>':
-   '<div class="zh-line waiting" lang="zh-CN">翻译中…</div>'
-  return read+'<div class="original-row"><div class="en-text" lang="en" tabindex="0">'+tokens(r.text)+'</div>'+icon('listen','Volume2','朗读原句',i,16,'listen')+'</div>'+
+  const chinese=hit?'<div class="zh-line" lang="'+languageTag(locale)+'"'+(hit===r.text&&readingMode==='both'?' hidden':'')+'>'+e(hit)+'</div>':
+   '<div class="zh-line waiting" lang="'+languageTag(locale)+'">翻译中…</div>'
+  return read+'<div class="original-row"><div class="en-text" lang="'+languageTag(src)+'" tabindex="0">'+(src==='en'?tokens(r.text):e(r.text))+'</div>'+(src==='en'?icon('listen','Volume2','朗读原句',i,16,'listen'):'')+'</div>'+
   chinese+'</div>'
  }).join('')
  if(reuse||readingMode==='en')prepareReveals(holder)

@@ -15,7 +15,7 @@ const external=(u,body,cls='',extra='')=>'<a target="_blank" rel="noopener noref
 function safeSite(u){try{let v=new URL(u);if(/^https?:$/.test(v.protocol)&&!v.username&&!v.password)return v.href}catch{}return ''}
 const fmt=n=>Number(n).toLocaleString('en-US')
 const short=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'m':n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'k':fmt(n)
-const two=n=>String(n).padStart(2,'0'), stamp=d=>two(d.getMonth()+1)+' 月 '+two(d.getDate())+' 日'
+const two=n=>String(n).padStart(2,'0'), stamp=d=>locale==='zh'?two(d.getMonth()+1)+' 月 '+two(d.getDate())+' 日':d.toLocaleDateString(locale,{month:'short',day:'numeric'})
 const timeStamp=t=>{const d=new Date(t),now=new Date();return (d.toDateString()===now.toDateString()?'今天 ':((d.getFullYear()!==now.getFullYear()?d.getFullYear()+'-':'')+two(d.getMonth()+1)+'-'+two(d.getDate())+' '))+two(d.getHours())+':'+two(d.getMinutes())}
 const unique=rs=>{const keys=new Set;return rs.filter(r=>{const k=r.id.toLowerCase();if(keys.has(k))return false;keys.add(k);return true})}
 const colors={JavaScript:'#f1e05a',TypeScript:'#438cf1',Python:'#4b9bd1',Rust:'#e7ad91',Go:'#00b8d4',Java:'#c98a55','C++':'#f34b7d',C:'#8b8b8b','C#':'#52b54f',Dart:'#19b5ab',HTML:'#ef653c',Kotlin:'#aa7af6',Shell:'#89e051',PHP:'#8187bf',Vue:'#41b883',Lua:'#7676ea',Ruby:'#d84c58','Jupyter Notebook':'#da5b0b',Swift:'#f05138',Clojure:'#68b963'}
@@ -42,7 +42,7 @@ const activeKey=()=>key()+(lang?'|'+lang:'')
 const fullList=()=>unique([...db.collection,...taskExtras,...liveRows(),...(zone?.pool?.rows||[]),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
 const record=id=>detail?.id===id?detail:shown.find(r=>r.id===id)||features.find(r=>r.id===id)||fullList().find(r=>r.id===id)
 const label=r=>r.title||r.id.split('/')[1]
-const summary=r=>(pref.english?r.raw:localizedDescription(r))||r.raw||r.desc||'作者暂未填写简介，打开查看项目说明。'
+const summary=r=>(pref.english?r.raw:localizedDescription(r))||r.raw||r.desc||ui('作者暂未填写简介，打开查看项目说明。')
 function toast(msg){
  const root=panel.open?panel:modal.open?modal:document.body
  const t=root.querySelector(':scope > .toast')||Object.assign(document.createElement('div'),{className:'toast'})
@@ -135,11 +135,13 @@ function banner(animate=false){
  hero.hidden=page!=='home'||!!activeZone()||!features.length
  if(hero.hidden)return
  const r=features[slide],d=new Date()
- hero.innerHTML='<div class="feature '+(animate?'appear':'')+'"><div class="kicker"><strong>'+ico('Sparkles',17)+'今日精选</strong><i></i>'+stamp(d)+'&nbsp; 星期'+'日一二三四五六'[d.getDay()]+'</div>'+
- '<h1 class="'+(label(r).length>16?'long':'')+'">'+e(label(r))+'</h1><p>'+e(r.desc)+'</p>'+
+ hero.innerHTML='<div class="feature '+(animate?'appear':'')+'"><div class="kicker"><strong>'+ico('Sparkles',17)+'今日精选</strong><i></i>'+stamp(d)+'&nbsp; '+(locale==='zh'?'星期'+'日一二三四五六'[d.getDay()]:d.toLocaleDateString(locale,{weekday:'short'}))+'</div>'+
+ '<h1 class="'+(label(r).length>16?'long':'')+'">'+e(label(r))+'</h1><p>'+e(summary(r))+'</p>'+
  '<div class="cta"><button class="primary" '+act('feature')+'>查看项目 '+ico('ArrowRight',17)+'</button>'+mark(r,true)+'</div></div>'+
  '<div class="pages">'+icon('slide','ChevronLeft','上一项',-1,17)+'<div class="dots">'+features.map((o,i)=>'<button '+act('dot',i)+' aria-label="'+e(label(o))+'" class="'+(i===slide?'on':'')+'"></button>').join('')+'</div>'+icon('slide','ChevronRight','下一项',1,17)+'</div>'+
  [[27,14],[42,32],[52,11],[63,78],[91,72],[78,17]].map(([x,y],i)=>'<i class="glow" style="left:'+x+'%;top:'+y+'%;animation-delay:-'+i*1.7+'s"></i>').join('')
+ const paragraph=hero.querySelector('.feature p')
+ localizeSummary(paragraph,r)
 }
 function menus(name,n,t,on=false){
  return '<button class="select '+(on?'active':'')+'" '+act('menu',name)+' aria-haspopup="true" aria-expanded="false" aria-label="'+e(t)+'">'+(n?ico(n,16):'')+e(t)+ico('ChevronDown',14)+'</button>'
@@ -163,7 +165,7 @@ function toolbar(){
   head.innerHTML='<div class="head"><div class="row">'+icon('home','ArrowLeft','返回发现')+'<h1>搜索结果</h1></div>'+modeTabs()+'</div>'
   const source=results?.local?'本地匹配':results?.provider==='web'?'GitHub 网页':'GitHub'
   const count=busy?'正在搜索 GitHub…':error&&!shown.length?'暂未取得搜索结果':source+' · '+shown.length+' 个项目'
-  bar.innerHTML='<div class="head-sub">“'+e(query)+'” · '+count+'</div>'+external('https://github.com/search?type=repositories&q='+encodeURIComponent(query),'在 GitHub 打开 '+ico('ArrowUpRight',16),'text-btn')
+  bar.innerHTML='<div class="head-sub"><span data-user-text>“'+e(query)+'”</span> · '+count+'</div>'+external('https://github.com/search?type=repositories&q='+encodeURIComponent(query),'在 GitHub 打开 '+ico('ArrowUpRight',16),'text-btn')
   const nearby=findAreas(query).map(x=>x.spec.name)
   const custom=interestQuery(query)&&!nearby.length?'<button class="area-link" '+act('keyword',query)+'>'+ico('Compass',15)+'按这个关键词逛</button>':''
   if(nearby.length||custom)head.insertAdjacentHTML('beforeend','<div class="area-chips search-areas"><span>相关分区</span>'+areaChips(nearby)+custom+'</div>')
@@ -311,6 +313,9 @@ async function init(){
   for(const owner of db.cachedAvatars||[])knownAvatars.add(owner)
   lib=db.library
   pref={...defaults,...lib.prefs,feed:'mix'}
+  packInfo=db.packs||{}
+  activateLanguage(pref.locale)
+  watchPacks()
   initStudy()
   initializeFields(list,first)
   applyTheme();picks()
@@ -510,19 +515,20 @@ function updateDescription(){
  const btn=$('#show-source')
  $('#project-text').textContent=(showOriginal?raw:zh)||raw||summary(detail)
  btn.hidden=!(zh&&zh!==raw)&&!needTranslation(detail)
- btn.disabled=summaryPending
- btn.textContent=summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'已保留原文 · 重试翻译'
+ const unavailable=needTranslation(detail)&&missingPacks(inputLanguage(raw)).length>0
+ btn.disabled=summaryPending||unavailable
+ btn.textContent=unavailable?ui('请在设置中下载语言包'):summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'已保留原文 · 重试翻译'
  btn.dataset.author=String(!showOriginal&&!!zh&&zh!==raw&&zh===authorSummary(raw))
 }
 async function loadDescription(){
- if(summaryPending||showOriginal||!needTranslation(detail))return
+ if(summaryPending||showOriginal||!needTranslation(detail)||missingPacks(inputLanguage(descriptionText(detail))).length)return
  const r=detail,node=$('#project-text'),source=descriptionText(detail)
  summaryPending=true;updateDescription()
  const result=await translateDescription(r,node,3)
  if(r!==detail||!node.isConnected)return
  summaryPending=false
  if(source!==descriptionText(r)){updateDescription();loadDescription();return}
- if(result!==source&&hasHan(result)){r.translation=result;r.translationRevision=translationRevision}
+ if(result!==source&&(locale!=='zh'||hasHan(result))){r.translation=result;r.translationRevision=translationRevision()}
  updateDescription()
 }
 function renderTopics(){
@@ -550,7 +556,7 @@ async function showProject(r,retry=false){
  '<div class="stream-wait" role="status" hidden></div><div class="panelbody"><div class="by">'+avatar(r)+'<div class="who"><span>'+e(owner)+'</span><h2>'+e(name)+'</h2></div></div>'+
  '<p id="project-text"></p><button class="text-btn" id="show-source" '+act('original')+' hidden>查看原文</button><div id="project-stats" class="row"></div><div id="topics"></div>'+
  '<section id="starter" aria-label="上手指南"></section><div id="project-actions" class="row"></div><div id="project-feedback"></div>'+
- (r.tip?'<div class="tip"><strong>'+ico('Sparkles',17)+'可以这样玩</strong><p>'+e(r.tip)+'</p></div>':'')+
+ (r.tip&&locale==='zh'?'<div class="tip"><strong>'+ico('Sparkles',17)+'可以这样玩</strong><p>'+e(r.tip)+'</p></div>':'')+
  '<div id="notes"></div><section class="readme"><div class="readme-bar row"><strong>'+ico('BookOpen',18)+'README</strong><button class="text-btn" id="readme-focus" aria-keyshortcuts="E" '+act('reader-focus')+' hidden>'+focusLabel(false)+'</button></div><div id="reader-controls"></div>'+
  '<div id="preview"><div class="blank"><span class="spin">'+ico('Loader',20)+'</span> 正在读取项目说明…</div></div>'+
  external(url(r)+'#readme','阅读完整 README '+ico('ArrowUpRight',15),'text-btn')+'</section></div>'
@@ -561,8 +567,8 @@ async function showProject(r,retry=false){
  watchImages(panel);warmNext(g)
  if(randomMode||followingList)refreshStatus()
  const missing=!r.raw&&!r.desc
- if(missing)$('#project-text').textContent='正在读取项目介绍…'
- if(pref.keepHistory&&!missing)persist('view',{row:{...r,translation:localizedDescription(r)||undefined,translationRevision}})
+ if(missing)$('#project-text').textContent=ui('正在读取项目介绍…')
+ if(pref.keepHistory&&!missing)persist('view',{row:{...r,translation:localizedDescription(r)||undefined,translationRevision:translationRevision()}})
  loadDescription()
  const current=()=>g===previewGen&&panel.open
  const intro=setTimeout(()=>{
@@ -593,7 +599,7 @@ async function showProject(r,retry=false){
   if(ex instanceof TypeError||ex instanceof ReferenceError)console.warn('README',ex)
   if(r.raw)showReadme([],true)
   else{
-   if(missing)$('#project-text').textContent='未能读取项目，请核对仓库地址和网络，或在 GitHub 打开。'
+   if(missing)$('#project-text').textContent=ui('未能读取项目，请核对仓库地址和网络，或在 GitHub 打开。')
    $('#preview').innerHTML='<div class="blank">暂时读不到说明。<button '+act('preview-retry')+'>重试</button></div>'
   }
  }finally{clearTimeout(intro)}
@@ -602,7 +608,7 @@ async function toggleSave(id){
  const r=record(id)
  if(!r)return
  const v=saved(id)
- const row={...r,translation:localizedDescription(r)||undefined,translationRevision}
+ const row={...r,translation:localizedDescription(r)||undefined,translationRevision:translationRevision()}
  if(!await persist(v?'unsave':'save',{row}))return
  toast(v?'已取消收藏':'已存入收藏夹')
  if(panel.open&&detail.id===id){about();notes()}
@@ -626,16 +632,16 @@ function setNote(value){
 
 function settings(){
  const toggle=(name,title,body)=>'<div class="setting"><div><b>'+title+'</b><p>'+body+'</p></div><button role="switch" aria-label="'+title+'" aria-checked="'+!!pref[name]+'" class="switch" '+act('toggle',name)+'><i></i></button></div>'
- modal.innerHTML='<div class="row dialog-top"><h2>偏好设置</h2>'+icon('closeModal','X','关闭设置')+'</div>'+
+ modal.innerHTML='<div class="row dialog-top"><h2>偏好设置</h2>'+icon('closeModal','X','关闭设置')+'</div>'+languageSetting()+
  '<div class="setting"><b>外观</b><div class="options">'+['dark','light'].map((t,i)=>'<button class="'+(pref.theme===t?'on':'')+'" '+act('theme',t)+'>'+ico(i?'Sun':'Moon',16)+(i?'浅色':'深色')+'</button>').join('')+'</div></div>'+
  '<div class="setting"><b>推荐偏好</b><button '+act('feedback-settings')+' class="text-btn">管理'+(interests.size?' · '+interests.size:'')+ico('ChevronRight',14)+'</button></div>'+
- toggle('english','优先显示原文','关闭时使用中文导读，新的英文简介在本机翻译。')+
+ toggle('english','优先显示原文','关闭后，项目简介会在本机翻译成所选语言。')+
  toggle('keepHistory','记录浏览足迹','在本机保留最近看过的 250 个项目。')+
  toggle('unread','只看没逛过的','发现页自动隐藏足迹里已看过的项目。')+
  toggle('motion','界面动效','星光闪烁、卡片悬停与面板切换。')+
  '<div class="keyguide"><b>快捷键</b><div>'+
  [['/','搜索'],['Enter','搜索 GitHub'],['↑ ↓','选择其他建议'],['Q / R','随机浏览后退 / 前进'],['J / K','下一个 / 上一个'],['E','专注阅读'],['S','收藏 / 取消收藏'],['Esc','关闭']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div></div>'+
- '<div class="fine">数据来自 GitHub 公开仓库。榜单每小时按需更新，隐藏部分成人内容、垃圾项目和攻击工具。绿色数字表示所选时段内新增的星标。中文机译仅供参考。收藏和笔记只保存在这台电脑上，不会修改 GitHub 账号。</div>'
+ '<div class="fine">数据来自 GitHub 公开仓库。榜单每小时按需更新，隐藏部分成人内容、垃圾项目和攻击工具。绿色数字表示所选时段内新增的星标。机译仅供参考。收藏和笔记只保存在这台电脑上，不会修改 GitHub 账号。</div>'
  modal.insertAdjacentHTML('beforeend',external('/credits.txt','资源与开源许可 '+ico('ArrowUpRight',13),'text-btn credits'))
  if(!modal.open)modal.showModal()
 }

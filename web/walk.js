@@ -75,8 +75,8 @@ function eraseTrail(){
  localStorage.removeItem(routeKey)
 }
 function snapshot(r){
- const item={id:r.id,group:r.group||'',lang:r.lang||'',stars:r.stars,forks:r.forks,raw:r.raw?.slice(0,400)}
- item.desc=(localizedDescription(r)||r.desc||r.raw||'').slice(0,340)
+ const item={id:r.id,group:r.group||'',lang:r.lang||'',stars:r.stars,forks:r.forks,raw:descriptionText(r).slice(0,2000)}
+ item.desc=item.raw
  return item
 }
 function appendTrail(r){

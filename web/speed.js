@@ -149,7 +149,7 @@ function primeDiscovery(){
 const pendingText=[]
 let translating=false
 // The same English sentence may contain different project names or inline code.
-const translationKey=(text,literals)=>JSON.stringify([text,literals,translationRevision])
+const translationKey=(text,literals)=>JSON.stringify([text,literals,translationRevision()])
 function cachedSummary(r){
  const raw=descriptionText(r)
  if(raw&&transCache.size)return transCache.get(translationKey(raw,readmeLiterals(raw,[],r)))
@@ -172,6 +172,7 @@ async function scheduleText(job){
 }
 function translate(text,element=null,priority=3,literals=[]){
  const reviewedText=curatedTranslation(text)
+ if(!reviewedText&&!canRead(text,literals))return Promise.resolve(text)
  if(reviewedText)return Promise.resolve(reviewedText)
  const key=translationKey(text,literals)
  if(transCache.has(key))return Promise.resolve(transCache.get(key))
@@ -184,7 +185,7 @@ function translate(text,element=null,priority=3,literals=[]){
  }
  let resolve
  const result=new Promise(done=>resolve=done)
- const job={key,text,result,resolve,priority,targets:new Set([element]),literals,keep:!!element&&pref.keepHistory}
+ const job={key,text,result,resolve,priority,target:locale,turn:localeTurn,targets:new Set([element]),literals,keep:!!element&&pref.keepHistory}
  transPending.set(key,job)
  scheduleText(job)
  return result
@@ -199,13 +200,14 @@ async function processText(){
   let index=-1
   for(let i=pendingText.length-1;i>=0;i--){
    const job=pendingText[i]
+   if(job.turn!==localeTurn){index=i;break}
    if(panel.open&&job.priority===1&&!foreground(job)&&[...job.targets].some(el=>el?.isConnected))continue
    if(index<0||job.priority>=pendingText[index].priority)index=i
   }
   if(index<0)break
   const [job]=pendingText.splice(index,1),{text}=job
   let out=text
-  if([...job.targets].some(el=>!el||el.isConnected)){
+  if(job.turn===localeTurn&&[...job.targets].some(el=>!el||el.isConnected)){
    try{
     out=await translateProse(job)
     if(job.keep&&pref.keepHistory&&out&&out!==text)translations.put(job.key,{text:out,stored:Date.now()})

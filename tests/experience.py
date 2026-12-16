@@ -123,7 +123,7 @@ async def check():
                     && keepsDetails('Requires 8 GB. Runs at 60 fps.', '以 60 fps 运行，需要 8 GB。')
                     && keepsDetails('QQ works with chat2api.', 'QQ 支持 chat2api。')
                     && readmeLiterals('Try SuperBox and box, then Box.', [], {id:'tools/Box'}).includes('Box')
-                    && !localizedDescription({id:'tools/draw',raw:'Preview at 60 fps.',translation:'预览为 60 英尺。',translationRevision})
+                    && !localizedDescription({id:'tools/draw',raw:'Preview at 60 fps.',translation:'预览为 60 英尺。',translationRevision:translationRevision()})
             }''')
             await page.locator('[data-a=home]').first.click()
             await page.locator('[data-a=tab][data-v=collection]').click()

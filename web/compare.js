@@ -4,13 +4,13 @@ const comparison=document.getElementById('comparison')
 let comparisonRows=[]
 function compareCell(r,index){
  const g=needGuide(r),[level,symbol,hint]=entryTypes[g.level]
- const why=zone.need.task.picks[L(r.id)]||summary(r)
+ const why=locale==='zh'&&zone.need.task.picks[L(r.id)]||summary(r)
  const demo=httpsEntry(g.demo),download=httpsEntry(g.download)
  const link=(u,name)=>external(u,name+ico('ArrowUpRight',13),'text-btn','title="'+e(u)+'"')
  return '<section class="compared-item"><div class="compare-name">'+avatar(r)+
   '<div><strong>'+e(label(r))+'</strong><small>'+e(r.id.split('/')[0])+'</small></div></div>'+
   '<p class="compare-summary">'+e(why)+'</p>'+
-  '<div class="compare-level"><strong class="difficulty '+g.level+'">'+ico(symbol,14)+level+'</strong><p>'+e(g.note||hint)+'</p></div>'+
+  '<div class="compare-level"><strong class="difficulty '+g.level+'">'+ico(symbol,14)+level+'</strong><p>'+e(locale==='zh'&&g.note||ui(hint))+'</p></div>'+
   '<dl><div><dt>在线</dt><dd>'+(demo?link(demo,'打开体验'):'未确认')+'</dd></div>'+
   '<div><dt>成品</dt><dd>'+(download?link(download,'官网下载'):link(url(r)+'/releases','查发行版'))+'</dd></div>'+
   '<div><dt>许可证</dt><dd>'+e(!r.license||r.license==='NOASSERTION'?'未确认':r.license)+'</dd></div>'+
@@ -32,6 +32,7 @@ function showComparison(swap){
   comparisonRows.map(compareCell).join('')+'</div>'
  if(!comparison.open)comparison.showModal()
  if(swap!==undefined)comparison.querySelectorAll('.compare-swap')[swap]?.focus({preventScroll:true})
+ if(locale!=='zh')comparison.querySelectorAll('.compare-summary').forEach((node,i)=>localizeSummary(node,comparisonRows[i]))
  watchImages(comparison)
 }
 function openCompared(id){

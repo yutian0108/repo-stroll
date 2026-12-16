@@ -80,6 +80,7 @@ function renderInterests(){
     '<span class="similar-copy"><b>'+e(label(row))+'</b><small>'+e(summary(row))+'</small></span>'+
     '<span class="similar-tag">'+e(topicLabel(tag))+'</span>'+ico('ChevronRight',14)+'</button>').join('')
   host.insertAdjacentHTML('beforeend','<div class="related"><strong>接着逛</strong>'+links+'</div>')
+  host.querySelectorAll('.similar-copy small').forEach((node,i)=>localizeSummary(node,relatedItems[i].row))
  }
 }
 function refreshRecommendations(){
