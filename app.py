@@ -208,7 +208,7 @@ class Handler(BaseHTTPRequestHandler):
             if p=='/api/search':
                 return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1))))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.0'))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.1'))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},
                 collection=collection,library=state(),languages=list(LANGS),cachedAvatars=avatars.known(),

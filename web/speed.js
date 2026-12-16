@@ -165,7 +165,7 @@ function finishText(job,out){
 async function scheduleText(job){
  if(job.keep){
   const hit=await Promise.race([translations.get(job.key),pause(50)])
-  if(typeof hit?.text==='string'&&hit.text)return finishText(job,hit.text)
+  if(hit?.text&&keepsDetails(job.text,hit.text,job.literals))return finishText(job,hit.text)
  }
  pendingText.push(job)
  processText()

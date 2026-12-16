@@ -42,7 +42,7 @@ const activeKey=()=>key()+(lang?'|'+lang:'')
 const fullList=()=>unique([...db.collection,...taskExtras,...liveRows(),...(zone?.pool?.rows||[]),...Object.values(db.feeds).flatMap(f=>f.items),...lib.saved,...lib.history,...(results?.items||[])])
 const record=id=>detail?.id===id?detail:shown.find(r=>r.id===id)||features.find(r=>r.id===id)||fullList().find(r=>r.id===id)
 const label=r=>r.title||r.id.split('/')[1]
-const summary=r=>(pref.english?r.raw:localizedDescription(r))||r.desc||r.raw||'作者暂未填写简介，打开查看项目说明。'
+const summary=r=>(pref.english?r.raw:localizedDescription(r))||r.raw||r.desc||'作者暂未填写简介，打开查看项目说明。'
 function toast(msg){
  const root=panel.open?panel:modal.open?modal:document.body
  const t=root.querySelector(':scope > .toast')||Object.assign(document.createElement('div'),{className:'toast'})
@@ -512,7 +512,7 @@ function updateDescription(){
  $('#project-text').textContent=(showOriginal?raw:zh)||raw||summary(detail)
  btn.hidden=!(zh&&zh!==raw)&&!needTranslation(detail)
  btn.disabled=summaryPending
- btn.textContent=summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'重试翻译'
+ btn.textContent=summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'已保留原文 · 重试翻译'
  btn.dataset.author=String(!showOriginal&&!!zh&&zh!==raw&&zh===authorSummary(raw))
 }
 async function loadDescription(){

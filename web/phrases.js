@@ -106,21 +106,44 @@ reviewed.set('Ligatures & Variants','连字与字形变体')
 reviewed.set('✨ Variable weight - Adjust the weight continuously, with carefully refined italic glyphs for flexible typography.','✨ 可变字重。笔画粗细可以连续调整，斜体字形也经过精细打磨，排版更灵活。')
 reviewed.set('🎨 Nerd Font icons - Integrates Nerd Fonts natively for clear, readable interfaces across development tools and terminals.','🎨 内置 Nerd Font 图标，让开发工具和终端的界面更清晰易读。')
 reviewed.set('🀄 CJK with 2:1 alignment - Simplified Chinese, Traditional Chinese, Japanese, and Korean glyphs are exactly twice the Latin width, keeping multilingual text and Markdown tables aligned.','🀄 中日韩文字与拉丁字母按 2∶1 对齐。简体中文、繁体中文、日文和韩文的字形宽度正好是拉丁字母的两倍，让多语言文本和 Markdown 表格保持对齐。')
+// Match reviewed wording exactly. A number or link change must break the match.
+for(const [en,zh] of [
+ ['Note: Nightly builds are not covered by this table atm','注意，这张表暂未列出每日构建版。'],
+ ['If you are reading this on GitHub, be aware that this is just a mirror.','如果你正在 GitHub 上阅读本文，请注意这里是镜像仓库。'],
+ ['Our real code repository is provided by KDE: https://invent.kde.org/graphics/krita.git','主仓库由 KDE 托管，地址是 https://invent.kde.org/graphics/krita.git'],
+ ['OBS Studio is software designed for capturing, compositing, encoding, recording, and streaming video content, efficiently.','OBS Studio 可以高效地采集、合成、编码和录制视频，也可以用来直播。'],
+ ["It's distributed under the GNU General Public License v2 (or any later version) - see the accompanying COPYING file for more details.",'本软件按 GNU 通用公共许可证第 2 版或更高版本分发。详情见随附的 COPYING 文件。'],
+ ['The source code in this repository is licensed under the Apache License 2.0.','本仓库的源代码采用 Apache License 2.0 许可。'],
+ ['The icon sets, stencil libraries, and diagram templates are provided under the following terms:','图标集、图形库和图表模板适用以下条款。'],
+ ['Build infinite canvas apps in React with the tldraw SDK.','用 tldraw SDK 在 React 中开发无限画布应用。'],
+ ['Multiplayer — self-hostable real-time collaboration with @tldraw/sync','多人协作。借助 @tldraw/sync，你可以自行部署实时协作服务。'],
+ ['To get a first impression, you are welcome to play with our public demo.','想先看看实际效果，可以试试我们的公开演示。'],
+ ['Please be careful not to upload any private, unlawful or offensive pictures.','请勿上传涉及隐私、违法或冒犯他人的图片。'],
+ ['Browse all your pictures without worrying about RAW images or video formats','可以直接浏览所有照片和视频，无需担心 RAW 图片或视频的格式问题。'],
+ ['If you are interested in contributing, or want to know how development works, see our contributing document we would love to have you.','如果你想参与项目或了解开发流程，请阅读贡献指南。欢迎加入！'],
+ ['Microsoft PowerToys is a collection of utilities that help you customize Windows and streamline everyday tasks.','Microsoft PowerToys 包含一组实用工具，方便你自定义 Windows，简化日常操作。'],
+ ['Official binaries for the Godot editor and the export templates can be found on the Godot website.','可以在 Godot 官网下载编辑器的官方编译版本和导出模板。'],
+ ['See the official docs for compilation instructions for every supported platform.','各平台的编译步骤见官方文档。'],
+ ['KOReader is a document viewer primarily aimed at e-ink readers.','KOReader 是一款主要面向电子墨水屏设备的文档阅读器。'],
+ ['Inkscape is being developed on GitLab, a development platform that is itself part of the open source community and that can be self-hosted, if the need arises.','Inkscape 在 GitLab 上开发。GitLab 也是开源社区的一员，你可以按需自行部署这个开发平台。'],
+ ['Powerful curve-based Key frame animations','通过曲线精细控制关键帧动画。']
+])reviewed.set(en,zh)
 function curatedTranslation(t){
  if(reviewed.has(t))return reviewed.get(t)
  const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
  if(heading&&/^[A-Z]/.test(heading[1]))return '什么是 '+heading[1]+'？'
 }
 function readmeLiterals(text,inline,repo){
- const name=repo.title||repo.id.split('/')[1]
  const terms=(inline||[]).slice()
- for(const v of [name,name.replaceAll('-',' ')]){
-  if(v.length<2||!/[a-zA-Z]/.test(v))continue
-  const i=text.toLowerCase().indexOf(v.toLowerCase())
-  if(i>=0&&(!i||!/\w/.test(text[i-1]))&&!/\w/.test(text[i+v.length]||'')){
+ const slug=repo.id?.split('/')[1]||''
+ for(const v of new Set([repo.title,slug,slug.replaceAll('-',' ')])){
+  if(!v||v.length<2||v.length>200||!/[a-zA-Z]/.test(v))continue
+  const haystack=text.toLowerCase(),name=v.toLowerCase()
+  for(let i=haystack.indexOf(name);i>=0;i=haystack.indexOf(name,i+name.length)){
+   if(i&&/\w/.test(text[i-1])||/\w/.test(text[i+v.length]||''))continue
    const original=text.slice(i,i+v.length)
-   if(/[A-Z]/.test(original)||v.includes('-')||text===original)terms.push(original)
+   if(/[A-Z\d]/.test(original)||v.includes('-')||text===original)terms.push(original)
   }
  }
- return [...new Set(terms)].slice(0,48)
+ return [...new Set(terms)].filter(s=>s&&s.length<=200).slice(0,48)
 }

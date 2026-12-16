@@ -15,7 +15,7 @@ from network import session
 
 BASE = Path(__file__).resolve().parent
 SEED = BASE / 'seed'
-UA = {'User-Agent':'GuangGuangGitHub/1.3 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
+UA = {'User-Agent':'GuangGuangGitHub/1.3.1 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,60}/[\w.-]{1,125}',re.ASCII)
 LANGS = {'Python':'python','JavaScript':'javascript','TypeScript':'typescript','Go':'go','Rust':'rust','Java':'java','C++':'c++','C':'c','C#':'c%23','Swift':'swift','Kotlin':'kotlin','Dart':'dart','Vue':'vue','HTML':'html','Ruby':'ruby','PHP':'php','Lua':'lua','Shell':'shell','Jupyter Notebook':'jupyter-notebook'}
 PERIOD = ('daily','weekly','monthly')

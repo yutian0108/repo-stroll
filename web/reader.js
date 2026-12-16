@@ -216,7 +216,7 @@ async function translateRow(i,el){
  el.classList.remove('waiting')
  if(requested&&zh===t&&proseIn(t,literals)){
   el.hidden=false
-  el.innerHTML='<span class="translation-fallback">'+e(t)+'</span><button class="text-btn" '+act('retry-line',i)+'>重试翻译</button>'
+  el.innerHTML='<span class="translation-fallback">'+e(t)+'</span><small>已保留原文</small> <button class="text-btn" '+act('retry-line',i)+'>重试翻译</button>'
   return
  }
  row.zh=zh

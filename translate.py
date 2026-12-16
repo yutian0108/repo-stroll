@@ -7,7 +7,9 @@ from pathlib import Path
 import os, sys, re, threading
 from functools import lru_cache
 
-from technical import HEADINGS, protect, recover, split_text, tidy, _MARK, _EMOJI
+from technical import HEADINGS, protect, split_text, _MARK, _EMOJI
+from translation_quality import checked
+from wording import phrase, SHORT
 
 engine=Path(__file__).resolve().parent/'engine'
 guard=threading.Lock()
@@ -25,29 +27,54 @@ def load():
     return model,tokenizer
 
 @lru_cache(maxsize=2500)
-def sentence(text):
+def sentence(text, alternate=False):
     if not re.search('[a-zA-Z]{2}',text) or re.search('[一-鿿]',text):return text
     model,tokenizer=load()
-    result=model.translate_batch([tokenizer.encode(text,out_type=str)],beam_size=4,
+    result=model.translate_batch([tokenizer.encode(text,out_type=str)],beam_size=1 if alternate else 4,
         max_decoding_length=min(320,2*len(text)+8),no_repeat_ngram_size=5)[0].hypotheses[0]
     zh=tokenizer.decode(result).replace('▁',' ').strip()
     return zh if re.search('[一-鿿]',zh) else text
 
 def _part(part,values):
     local={k:values[k] for k in _MARK.findall(part) if k in values}
+    exact=HEADINGS.get(part.rstrip('.:!?').casefold())
+    if exact and not local:return exact+('。' if part.endswith(('.','!')) else '')
+    suggested=phrase(part,local)
+    if suggested:
+        result=checked(part,suggested,local)
+        if result is not None:return result
+    if not re.search(r'[a-zA-Z]{2}',part):
+        return _MARK.sub(lambda m:local[m[0]],part)
+    first=checked(part,sentence(part),local)
+    if first is not None:return first
+    # Only retry the failed clause. With no protected spans, change decoding
+    # strategy. Otherwise translate the surrounding prose in short fragments.
     if not local:
-        exact=HEADINGS.get(part.rstrip('.:!').casefold())
-        if exact:return exact+('。' if part.endswith('.') else '')
-        out=sentence(part)
-        return part if out==part else tidy(out)
-    raw=sentence(part) if re.search(r'[a-zA-Z]{2}',part) else part
-    out=recover(raw,local)
-    if out is not None:return out
-    # Retry the surrounding prose separately if the model lost a command or name.
-    return ''.join(local.get(p) or tidy(sentence(p)) for p in _MARK.split(part) if p)
+        return checked(part,sentence(part,True),{})
+    pieces=[]
+    for segment in _MARK.split(part):
+        if not segment:continue
+        if segment in local or not re.search('[a-zA-Z]',segment):
+            pieces.append(segment)
+            continue
+        original=segment.strip()
+        joiners={'and':'和','or':'或','with':'与','for':'用于','in':'在','to':'至','the':'','a':'','an':''}
+        translated=joiners.get(original.lower())
+        if translated is None:
+            translated=checked(original,sentence(original),{})
+            if translated is None:return None
+        pieces.append(' '+translated+' ')
+    return checked(part,''.join(pieces),local)
 
 @lru_cache(maxsize=2400)
 def _render(text,literals):
+    if not text or text in literals or not re.search('[a-zA-Z]{2}',text):return text
+    if re.search(r'\{\s*\d+\s*\}',text):return text
+    # Translate navigation labels separately and retain the separators.
+    pieces=re.split(r'(\s+[·•|]\s+)',text)
+    if len(pieces)>=5 and all(len(p)<46 for p in pieces[::2]):
+        return ''.join(p if i%2 or p in literals else HEADINGS.get(p.lower(),SHORT.get(p.lower(),p))
+                       for i,p in enumerate(pieces))
     # Decorative prefixes are outside the sentence. Unknown emoji sent to
     # the model can become spurious words at the beginning of a description.
     leading=_EMOJI.match(text)
@@ -62,14 +89,20 @@ def _render(text,literals):
     if re.fullmatch(r'(?i)(?:the|this) library is built with [\w ,.+/-]+\.?',text):
         return '这个库使用 '+re.split(' with ',text,flags=re.I)[-1].rstrip('.').replace(' and ',' 和 ')+' 开发。'
     exact=HEADINGS.get(text.rstrip('.:!').casefold())
-    if text in literals or not re.search('[a-zA-Z]{2}',text):return text
     if exact:return exact+('。' if text.endswith('.') else '')
-    if re.search(r'\{\d+\}',text):return text
-    masked,values=protect(text,literals)
+    if not literals and text.rstrip('.!?:').casefold() in SHORT:
+        return phrase(text,{})
+    originals={}
+    masked,values=protect(text,literals,originals=originals)
     if not re.search('[a-zA-Z]',masked):
         return _MARK.sub(lambda m:values[m[0]],masked)
-    parts=[_part(p,values) for p in split_text(masked)]
-    result=' '.join(parts)
+    parts=[]
+    for clause in split_text(masked):
+        translated=_part(clause,values)
+        # Keep a failed sentence exactly as written, including code and terms.
+        # Neighbouring sentences with validated translations are still useful.
+        parts.append(translated or _MARK.sub(lambda m:originals[m[0]],clause))
+    result=re.sub(r'(?<=[。！？]) +(?=[一-鿿])','',' '.join(parts))
     return result if result.strip() else text
 
 def render(text,literals=()):

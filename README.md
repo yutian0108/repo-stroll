@@ -6,6 +6,12 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
+## v1.3.1 · 更准确地读懂项目说明
+
+翻译时会把项目名、代码、命令、版本条件和数值单位放在一起核对。例如，看到「需要 Python 3.10 或更高版本」或「以 60 fps 录制 4K 视频」时，可以直接对照原文中的环境要求和参数。
+
+程序会检查漏掉的名称、变化的数字、无来源的英文和部分否定句。可疑句子会自动重译，仍未通过检查的句子保留原文。整个过程在本机完成，无需配置。检查只能发现部分错误，遇到安装要求或重要限制，请点「查看原文」核对。
+
 ## v1.3 · 贴链接，读项目
 
 复制一个公开仓库的网址，按 **/** 粘贴并回车。也可以直接输入 `excalidraw/excalidraw`。从文件、Issue 或发布页复制的常见链接也会打开对应的仓库概览。按 **Esc** 退出，原来的浏览位置还在。

@@ -60,7 +60,39 @@ TERMS={
  'vector tiles':'矢量瓦片','vector tile rendering':'矢量瓦片渲染','color palette':'调色板',
  'infinite canvas':'无限画布','game engine':'游戏引擎','motion tracking':'运动跟踪',
  'compositing':'合成','video editing':'视频剪辑','audio editor':'音频编辑器','audio editing':'音频编辑',
- 'real-time collaboration':'实时协作','end-to-end encryption':'端到端加密','keyboard shortcuts':'键盘快捷键'
+ 'real-time collaboration':'实时协作','end-to-end encryption':'端到端加密','keyboard shortcuts':'键盘快捷键',
+ 'computer vision':'计算机视觉','music score':'乐谱','music notation':'乐谱','music font':'乐谱字体',
+ 'pixel art':'像素画','image processing':'图像处理','color picker':'取色器','gradient editor':'渐变编辑器',
+ 'key frames':'关键帧','key frame':'关键帧','keyframe':'关键帧','keyframes':'关键帧',
+ 'screen recording':'录屏','aspect ratio':'宽高比','frame rate':'帧率','wireframes':'线框图',
+ 'memory safety':'内存安全','low memory usage':'内存占用低','nightly builds':'每日构建版',
+ 'root directory':'根目录','project root':'项目根目录','command palette':'命令面板',
+ 'prebuilt binaries':'预编译程序','official binaries':'官方预编译程序','latest release':'最新发行版',
+ 'installation instructions':'安装说明','contribution guidelines':'贡献指南','configuration file':'配置文件',
+ 'sign up':'注册','signing up':'注册','sign in':'登录','signing in':'登录','log in':'登录',
+ 'offline-first':'离线优先','privacy-friendly':'注重隐私','privacy-focused':'注重隐私',
+ 'drag and drop':'拖放','drag-and-drop':'拖放','mouse wheel':'鼠标滚轮',
+ 'machine learning':'机器学习','deep learning':'深度学习','large language models':'大语言模型',
+ 'desktop app':'桌面应用','desktop application':'桌面应用','web app':'网页应用',
+ 'autonomous goals':'自主目标','dynamic workflows':'动态工作流','headless deployment':'无界面部署',
+ 'ai agent':'AI 智能体','ai agents':'AI 智能体','cross-device':'跨设备','geofencing':'地理围栏',
+ 'e-ink readers':'电子墨水屏阅读器','e-ink':'电子墨水屏','development platform':'开发平台',
+ 'compilation instructions':'编译说明','idiomatic patterns':'惯用写法','commit history':'提交历史',
+ 'self-hostable':'可自行部署的','text-based adventure game':'文字冒险游戏',
+ 'stencil libraries':'图形模板库','diagram templates':'图表模板','reimplementation':'重新实现',
+ 'web browser':'浏览器','digital asset management':'数字资产管理','document viewer':'文档阅读器',
+ 'debug messages':'调试信息','debug mode':'调试模式','verbose output':'详细输出',
+ 'quick start guide':'快速入门指南','account settings':'账号设置','local network':'局域网',
+ 'web interface':'网页界面','graphical user interface':'图形界面','command-line options':'命令行选项',
+ 'data privacy':'数据隐私','font family':'字体家族','font families':'字体家族',
+ 'syntax tree':'语法树','colour picker':'取色器','automated testing':'自动化测试',
+ 'rendering engine':'渲染引擎','package registry':'软件包仓库','continuous deployment':'持续部署',
+ 'private repository':'私有仓库','public repository':'公开仓库','source repository':'源码仓库',
+ 'private repositories':'私有仓库','public repositories':'公开仓库','read-only':'只读',
+ 'image editor':'图像编辑器','video editor':'视频编辑器','vector drawing':'矢量绘图',
+ 'time tracking':'时间记录','photo editor':'照片编辑器','file sharing':'文件共享',
+ 'free accounts':'免费账号','free account':'免费账号','free plan':'免费套餐','free trial':'免费试用',
+ 'memory usage':'内存占用','tracking time':'记录时间','command line tool':'命令行工具'
 }
 # Commands, identifiers, paths and version strings must remain usable after translation.
 _COMMAND=re.compile(
@@ -71,8 +103,32 @@ _COMMAND=re.compile(
 # product families such as tool2api, Qwen2.5 and GPT-4o. Never infer a name.
 _IDENTIFIER=r'(?=[a-zA-Z0-9_.-]*[a-zA-Z])(?=[a-zA-Z0-9_.-]*[0-9])[a-zA-Z0-9]+(?:[_.-][a-zA-Z0-9]+)*'
 _EMOJI=re.compile(
- r'(?:[\U0001F000-\U0001FAFF\u2600-\u27bf][\ufe0e\ufe0f]?(?:[\U0001f3fb-\U0001f3ff])?\u200d?)+'
+ r'(?:[\U0001F000-\U0001FAFF\u2600-\u27bf\u2b00-\u2bff\u2190-\u21ff][\ufe0e\ufe0f]?[\U0001f3fb-\U0001f3ff]?\u200d?)+'
 )
+# Match complete addresses, code, paths and measurements before looking for
+# their individual words. In particular, the "ms" in 100 ms is not metres.
+_CODE=re.compile(
+ r'\x60+[^\x60\n]+\x60+|https?://[^\s<>()\x60]+|[\w.+-]+@[\w.-]+\.\w+|'
+ r'(?<![\w.])(?:\.(?:env|gitignore|npmrc|editorconfig)(?:\.[\w-]+)*|'
+ r'(?:[A-Za-z]:\\|\.{0,2}/|~/)(?:[\w.+@-]+[/\\])*[\w.+@-]+|'
+ r'(?:Ctrl|Cmd|Alt|Shift|Meta|Command)(?:\+[a-zA-Z0-9]+)+|'
+ r'@[\w.-]+/[\w.-]+)(?!\w)',re.ASCII)
+_NUMBER=r'(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*'
+_MEASURE=re.compile(
+ r'(?<![\w./-])(?:(?:>=|<=|==|[<>≥≤~≈$€£+-])\s*)?'
+ r'(?:v\d+(?:\.\d+)+(?:[-+][\w.-]*\w)?|'+_NUMBER+
+ r'(?:\s*(?:[x×:/–-])\s*'+_NUMBER+r')*|\d+)(?:\+)?'
+ r'(?:\s*(?:[KMGTPE]i?B(?:/s)?|[KMGT]?(?:bps|Hz)|fps|dpi|px|MP|ms|µs|ns|GBps|MBps|s|%|×|°[CF]))?(?![\w-])',re.ASCII|re.I)
+_PRODUCT=re.compile(
+ r'(?<![\w-])(?:C\+\+(?:\d+)?|[CF]#|\.NET(?: Core)?(?: \d+(?:\.\d+)*)?|'
+ r'GitHub (?:Pages|Actions|Desktop)|Visual Studio Code|Tailwind CSS|OBS Studio|Android Studio|'
+ r'Apple (?:TV|Watch)|IntelliJ IDEA|Microsoft PowerToys|Nerd Fonts?|JetBrains|GoLand|KOReader|'
+ r'(?:Node|Vue|Next|Three|three|Nuxt)\.js|Windows|Android|macOS|Linux|Ubuntu|Debian|iOS|'
+ r'GitHub|GitLab|Docker|Kubernetes|Python|TypeScript|JavaScript|Rust|Swift|Zig|Ruby|Java|'
+ r'Go(?! (?:to|back|ahead|through|into|here)\b)|React|Vue|Flutter|Redis|PostgreSQL|MySQL|'
+ r'SQLite|Notion|Figma|Blender|Inkscape|Godot|Markdown|Bash|Git|npm|pnpm|pip|'
+ r'Kotlin|Unity|Kindle|Backstage|JetBrains Rider|Rider|PDFs|SDKs|APIs|'
+ r'[A-Z][a-zA-Z]*-[A-Z][\w-]*)(?![\w-])',re.ASCII)
 _LITERAL=re.compile(
  r'https?://[^\s<>()]*[a-zA-Z0-9/]|'
  r'(?<!\w)'+_IDENTIFIER+r'(?![\w/-])|'
@@ -83,18 +139,28 @@ _TERM=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(TERMS,key=len,reverse=Tr
 _SLOT=re.compile(r'\{\s*(\d{1,3})\s*\}')
 _MARK=re.compile(r'(\{\d+\})')
 
-def protect(text,literals):
+def protect(text,literals,*,originals=None):
     spans=[]
     def add(start,end,value):
         if any(a<end and start<b for a,b,_ in spans):return
         spans.append((start,end,value))
+    for m in _CODE.finditer(text):
+        value=m.group().rstrip('.,;:!?')
+        if value:add(m.start(),m.start()+len(value),value)
     for literal in sorted(set(literals),key=len,reverse=True):
         if not literal:continue
         for m in re.finditer(r'(?<!\w)'+re.escape(literal)+r'(?!\w)',text):
             add(m.start(),m.end(),literal)
-    for pattern in (_COMMAND,_LITERAL,_EMOJI):
+    for m in re.finditer(r'\bAI agents?\b',text):
+        add(m.start(),m.end(),TERMS[m[0].lower()])
+    for m in re.finditer(r'(?<=\bagent with )memory\b|(?<=\bassistant with )memory\b',text,re.I):
+        add(m.start(),m.end(),'记忆能力')
+    for m in re.finditer(r'(?<= )flags?\b',text,re.I):
+        if re.search(r'(?:--?[\w-]+|\x60--?[\w-]+\x60) $',text[:m.start()]):
+            add(m.start(),m.end(),'参数')
+    for pattern in (_COMMAND,_PRODUCT,_MEASURE,_LITERAL,_EMOJI):
         for m in pattern.finditer(text):
-            value=m.group().rstrip('.,;:')
+            value=m.group().rstrip('.,;:') if pattern is not _EMOJI else m.group()
             add(m.start(),m.start()+len(value),value)
     for m in _TERM.finditer(text):
         add(m.start(),m.end(),TERMS[m.group().lower()])
@@ -103,6 +169,7 @@ def protect(text,literals):
     pieces=[]
     for n,(start,end,value) in enumerate(sorted(spans),1):
         label='{'+str(n)+'}'
+        if originals is not None:originals[label]=text[start:end]
         pieces.extend([text[pos:start],label])
         values[label]=value
         pos=end
@@ -125,12 +192,16 @@ def recover(result,values):
     text=tidy(result)
     def sub(m):
         v=values[m[0]]
-        if m.start() and re.match('[一-鿿]',text[m.start()-1]) and re.match('[a-zA-Z0-9@]',v):v=' '+v
-        if m.end()<len(text) and re.match('[一-鿿]',text[m.end()]) and re.search('[a-zA-Z0-9+#)]$',v):v+=' '
+        if m.start() and re.match('[一-鿿]',text[m.start()-1]) and not re.match('[一-鿿]',v):v=' '+v
+        if m.end()<len(text) and re.match('[一-鿿]',text[m.end()]) and not re.search('[一-鿿]$',v):v+=' '
         return v
+    # Clean model punctuation before restoring protected strings. Paths,
+    # code and quoted names must never be rewritten by a formatting pass.
+    text=text.replace('安装依赖性','安装依赖项').replace('工作开箱即用','开箱即用')
+    text=re.sub(r'(?<=\})\s*,\s*','，',text)
+    text=re.sub(r'(?<=\})\s*(?=\{)',' ',text)
     out=_MARK.sub(sub,text).strip()
-    out=re.sub(r'(?<=[一-鿿])\s+(?=[一-鿿，。！？：])','',out)
-    return out.replace('安装依赖性','安装依赖项').replace('工作开箱即用','开箱即用')
+    return re.sub(r'(?<=[一-鿿])\s+(?=[一-鿿，。！？：])','',out)
 
 def split_text(text,limit=360):
     # Prefer sentence, clause and word boundaries, in that order. Never discard the tail.
@@ -141,6 +212,8 @@ def split_text(text,limit=360):
                 choices=[m.end() for m in re.finditer(pattern,part[:limit]) if m.end()>limit//3]
                 if choices:break
             cut=choices[-1] if choices else limit
+            incomplete=re.search(r'\{\d*$',part[:cut])
+            if incomplete:cut=incomplete.start() or cut
             yield part[:cut].strip()
             part=part[cut:].lstrip()
         if part:yield part

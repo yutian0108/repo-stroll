@@ -6,6 +6,15 @@ const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》\r\
 // Tokens inside Chinese copy are often names of providers, models or
 // packages. Only count the remaining prose when deciding to translate.
 const technicalNames=/\b(?:(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
+const numberTokens=/\d+(?:[.,]\d+)*/g
+const measurements=/(?:>=|<=|==|[<>≥≤])\s*v?\d+(?:\.\d+)*|\d+(?:[.,]\d+)*\s*(?:[KMGT]i?B(?:\/s)?|[KMGT]?Hz|fps|dpi|px|ms|µs|ns|%)(?!\w)/gi
+function keepsDetails(source,zh,literals=[]){
+ if(!zh||typeof zh!=='string'||!zh.trim())return false
+ const numbers=t=>(t.match(numberTokens)||[]).sort().join('|')
+ if(numbers(source)!==numbers(zh)||(!source.includes('QQ')&&zh.includes('QQ')))return false
+ const required=[...(source.match(technicalNames)||[]),...(source.match(measurements)||[]),...literals]
+ return required.every(value=>!value||!source.includes(value)||zh.includes(value))
+}
 function proseIn(run,literals=[]){
  let clean=run.replace(/https?:\/\/[^\s]+|`[^`]*`|:[a-z0-9_+-]+:|\b\w+(?:[./_]\w+)+\b/gi,' ').replace(technicalNames,' ')
  for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
@@ -62,7 +71,8 @@ async function translateProse(job){
     const sentence=alert?source.slice(alert[0].length):source
     const tag=alert?({NOTE:'说明',TIP:'提示',IMPORTANT:'重要',WARNING:'警告',CAUTION:'注意'})[alert[1].toUpperCase()]+'。':''
     const data=sentence?await api('translate',{text:sentence,literals:keep},18000):{text:''}
-    zh=tag+data.text.replaceAll('▁',' ').replace(/\s+([。，：！？、])/g,'$1').trim()
+    if(sentence&&!keepsDetails(sentence,data.text,keep))return text
+    zh=tag+data.text.trim()
    }
    if(!zh||zh===source&&proseIn(source,keep)&&!curatedTranslation(source))return text
    converted.push(zh)
@@ -93,7 +103,7 @@ function suppliedIntro(repo,raw){
  return intro?.raw===raw?intro.zh:''
 }
 const descriptionText=r=>r.raw||r.desc||''
-const translationRevision='names-v3'
+const translationRevision='checked-v4'
 function authorSummary(raw){
  if(!hasHan(raw))return ''
  if(!hasEnglishProse(raw))return raw
@@ -104,6 +114,11 @@ function authorSummary(raw){
  for(const [zh,en] of [pair,[pair[1],pair[0]]]){
   if((zh.match(/[\u3400-\u9fff]/g)||[]).length<8||hasEnglishProse(zh))continue
   if(hasHan(en)||(en.match(/[a-z]{2,}/gi)||[]).length<5)continue
+  // A second language sometimes adds a version condition or a name.
+  // Keep both halves if the Chinese text alone would lose that information.
+  if((en.match(numberTokens)||[]).some(n=>!(zh.match(numberTokens)||[]).includes(n))||
+     (en.match(measurements)||[]).some(n=>!zh.includes(n))||
+     (en.match(technicalNames)||[]).some(n=>/\d/.test(n)&&!zh.includes(n)))continue
   const badge=raw.match(/^(?:\p{Extended_Pictographic}[\ufe0f\u200d]*)+\s*/u)?.[0]||''
   return (zh.startsWith(badge)?'':badge)+zh
  }
@@ -117,10 +132,11 @@ function localizedDescription(r){
  const author=authorSummary(raw)
  if(author)return author
  if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&!hasEnglishProse(r.desc)&&
-    !r.translation&&[...raw.matchAll(technicalNames)].every(m=>r.desc.includes(m[0])))return r.desc
+    !r.translation&&keepsDetails(raw,r.desc))return r.desc
  const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
  if(reviewed)return reviewed
- if(r.translationRevision===translationRevision&&r.translation&&r.translation!==raw&&hasHan(r.translation))return r.translation
+ if(r.translationRevision===translationRevision&&r.translation&&r.translation!==raw&&hasHan(r.translation)&&
+    keepsDetails(raw,r.translation,readmeLiterals(raw,[],r)))return r.translation
  return cachedSummary(r)||''
 }
 function needTranslation(r){
