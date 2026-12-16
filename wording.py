@@ -7,6 +7,16 @@ SHORT = {
     'no internet connection required':'无需联网', 'no installation required':'无需安装',
     'no account required':'无需账号', 'no signup required':'无需注册',
     'no sign-up required':'无需注册', 'no registration required':'无需注册',
+    'do not use this in production':'请勿在生产环境中使用',
+    'not for production use':'不适用于生产环境',
+    'note: this is not an official release':'注意，这不是官方发行版',
+    'turn text into images in seconds':'几秒钟就能将文字转成图片',
+    'the installer is not required':'无需使用安装程序',
+    'no account or credit card is required':'无需账号或信用卡',
+    'this is a work in progress':'本项目仍在开发中',
+    'loads of drumkits to choose from':'提供多种鼓组音色供你选择',
+    'music notation and composition software':'制谱与作曲软件',
+    'docs and whiteboard are now fully merged':'文档和白板现已完全合并',
     'your files never leave your device':'文件始终保存在你的设备上，不会上传',
     'do not run this command as root':'请勿以 root 身份运行这条命令',
     'full documentation':'完整文档', 'user guide':'使用指南', 'website':'官网',
@@ -29,6 +39,42 @@ SHORT = {
 SLOT = r'\{\d+\}'
 LIST = SLOT + r'(?:,? (?:and )?'+ SLOT + r')*'
 RULES = [
+    (r'(?:runs|works) on ('+LIST+r') only',r'仅支持 \1'),
+    (r'(?:the |this )?feature is not yet supported on ('+LIST+r')',r'\1 暂不支持此功能'),
+    (r'supports ('+LIST+r'),? but not ('+LIST+r')',r'支持 \1，不支持 \2'),
+    (r'(?:the )?default port is (S), not (S)',r'默认端口为 \1，请勿误用 \2'),
+    (r'you do not need to install (S)',r'无需安装 \1'),
+    (r'not available for (S)',r'不可用于\1'),
+    (r'not (?:intended )?for (S)',r'不适用于\1'),
+    (r'(?:this |the )?(?:app|software|tool) is free for (S) only',r'仅限\1时免费'),
+    (r'for (S) only',r'仅限\1'),
+    (r'(?:please )?do not commit (?:your |the )?(S)(?: file)?',r'请勿将 \1 提交到仓库'),
+    (r'do not use versions (?:earlier|older) than (S)',r'请勿使用早于 \1 的版本'),
+    (r'(?:requires?|needs?) (S) (S) or (?:later|higher|newer|above),? but not (S)',r'需要 \1 \2 或更高版本，不支持 \3'),
+    (r'(?:requires?|needs?) at least (S) (?:of )?memory',r'至少需要 \1 内存'),
+    (r'(?:the )?free version has a limit of (S) files per day', r'免费版每天最多可处理 \1 个文件'),
+    (r'supports up to (S) at (S)',r'在 \2 下最高支持 \1'),
+    (r'this tool is (S) faster and uses (S) less memory',r'这款工具的速度提升了 \1，内存占用减少了 \2'),
+    (r'(?:requires?|needs?) less than (S) of disk space',r'所需磁盘空间少于 \1'),
+    (r'(?:the )?file size (?:must not|cannot) exceed (S)',r'文件大小不得超过 \1'),
+    (r'upload a maximum of (S) per file',r'每个上传文件最大为 \1'),
+    (r'supports between (S) and (S) players',r'支持 \1 到 \2 名玩家'),
+    (r'copy the contents of (S) to (S)',r'将 \1 中的内容复制到 \2'),
+    (r'copy (S) to (S)',r'将 \1 复制到 \2'),
+    (r'copy (S) to (S) and restart the server',r'将 \1 复制到 \2，然后重启服务器'),
+    (r'rename (S) to (S)',r'将 \1 重命名为 \2'),
+    (r'(?:convert|transform) (S) (?:to|into) (S)',r'将 \1 转换为 \2'),
+    (r'install (S) (?:with|using|via) (S)',r'使用 \2 安装 \1'),
+    (r'(?:run|start) (?:the )?(?:app|application) with ('+LIST+r')',r'使用 \1 启动应用'),
+    (r'run (S) and (?:visit|open) (S)',r'运行 \1，然后打开 \2'),
+    (r'read (S) for details', r'详情请阅读 \1'),
+    (r'set (S) to disable logging',r'设置 \1 可关闭日志记录'),
+    (r'(?:press|use) (S) to save (?:your )?changes',r'按 \1 保存更改'),
+    (r'(?:press|use) (S) to open (?:the )?(S)', r'按 \1 打开 \2'),
+    (r'star (?:us|this (?:project|repo)) on (S)',r'欢迎在 \1 上为本项目加星'),
+    (r'(?:please )?read (?:the )?(S) before installing',r'安装前请先阅读 \1'),
+    (r'save (S) minutes per day',r'每天可节省 \1 分钟'),
+    (r'save (S) per month',r'每月可节省 \1'),
     (r'(?:built|developed|written|made) (?:with|in|using) ('+LIST+r')', r'使用 \1 开发'),
     (r'(?:available for|available on|supports|runs on|works on|works with) ('+LIST+r')', r'支持 \1'),
     (r'(?:the|this) (?:package|tool|app|library) works (?:on|with) ('+LIST+r')', r'支持 \1'),
@@ -49,7 +95,6 @@ RULES = [
     (r'(?:open|visit|see) (S) for (?:more information|details|more details)', r'详情请参阅 \1'),
     (r'process (S) (?:images|photos) in (S) seconds without uploading them', r'无需上传，\2 秒内即可处理 \1 张图片'),
     (r'use ('+LIST+r') with (S)', r'搭配 \2 使用 \1'),
-    (r'press (S) to open (?:the )?(S)', r'按 \1 打开 \2'),
     (r'set (S) in (?:your|the) (S) file before (?:running|starting) the (?:app|application)',
      r'启动应用前，请在 \2 文件中设置 \1'),
     (r'do not upload (?:the )?(S)(?: file)? to (S)', r'请勿将 \1 上传到 \2'),
@@ -91,6 +136,12 @@ def phrase(part, values):
     low=stem.casefold()
     if low in SHORT:
         return SHORT[low]+stop
+    if low=='it {1} on {2} and {3}' and values.get('{1}')=='开箱即用':
+        return '在 {2} 和 {3} 上{1}'+stop
+    if low=='{1} with your email or {2} with {3}' and values.get('{1}')=='注册' and values.get('{2}')=='登录':
+        return '用邮箱{1}，或使用 {3} 账号{2}'+stop
+    if low=='a {1} alternative to {2}' and values.get('{1}')=='免费开源的':
+        return '一款{1} {2} 替代工具'+stop
     if (values.get('{2}')=='AI 智能体' and values.get('{3}')=='记忆能力'
             and re.fullmatch(r'an? \{1\} desktop \{2\} with \{3\}, \{4\}, \{5\},? and \{6\}',low)):
         return '一款{1}桌面 {2}，具备{3}，支持{4}、{5}和{6}'+stop

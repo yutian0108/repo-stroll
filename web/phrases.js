@@ -128,6 +128,35 @@ for(const [en,zh] of [
  ['Inkscape is being developed on GitLab, a development platform that is itself part of the open source community and that can be self-hosted, if the need arises.','Inkscape 在 GitLab 上开发。GitLab 也是开源社区的一员，你可以按需自行部署这个开发平台。'],
  ['Powerful curve-based Key frame animations','通过曲线精细控制关键帧动画。']
 ])reviewed.set(en,zh)
+for(const [en,zh] of [
+ ['A true canvas for blocks in any form.','这块画布可以容纳各种形式的内容块。'],
+ ['Docs and whiteboard are now fully merged.','文档与白板现在已完全合并。'],
+ ['Lila is licensed under the GNU Affero General Public License 3 or any later version at your choice.','Lila 采用 GNU Affero 通用公共许可证第 3 版，你也可以选择任何更高版本。'],
+ ['See copying for details.','详情请参阅许可文件。'],
+ ['Run gradlew android:assembleDebug (or ./gradlew if on linux/mac).','运行 gradlew android:assembleDebug。在 Linux 或 macOS 上请将 gradlew 换成 ./gradlew。'],
+ ['In addition to English-language articles, over 35 volunteers lead translation and localization efforts for Chinese, French, Japanese, Korean, Portuguese, Russian, and Spanish.','除了英文文章，还有超过 35 位志愿者牵头进行中文、法文、日文、韩文、葡萄牙文、俄文和西班牙文的翻译与本地化工作。'],
+ ['Click here to read our official statement about brand logos in Lucide.','点击这里，阅读 Lucide 关于品牌标志的官方声明。'],
+ ['inside /esm: ESM version of the editor (compatible with e.g. webpack)','/esm 目录提供编辑器的 ESM 版本，兼容 webpack 等构建工具。'],
+ ['The bare minimum for using highlight.js on a web page is linking to the library along with one of the themes and calling highlightAll:','在网页中使用 highlight.js，只需引入库文件和一个主题，然后调用 highlightAll。'],
+ ['For live use, download the latest stable version.','正式使用时，请下载最新的稳定版。'],
+ ['HandBrake takes videos you already have and makes new ones that work on your mobile phone, tablet, TV media player, game console, computer, or web browser—nearly anything that supports modern video formats.','HandBrake 可以将已有视频转成适合手机、平板、电视播放器、游戏机、电脑或浏览器播放的格式，几乎涵盖所有支持现代视频格式的设备。'],
+ ['To use Nu in GitHub Action, check setup-nu for more detail.','想在 GitHub Action 中使用 Nu，请参阅 setup-nu 的说明。'],
+ ['Upgrading from 3.x: pretrained image/text inference is intended to remain compatible, but training scripts and downstream integrations need review.','从 3.x 升级时，预训练模型的图文推理预计仍然兼容。请检查训练脚本和下游集成是否需要调整。'],
+ ['Cloning the repo with all its history results in a ~2 GB download.','克隆仓库及其全部历史记录需要下载约 2 GB 数据。'],
+ ["If you don't need the whole history you can use the depth parameter to significantly reduce download size.",'如果不需要完整历史，可以用 depth 参数大幅减少下载量。'],
+ ['Instructions for building the source code can be found on our documentation site.','请到文档网站查看源码编译步骤。'],
+ ['Please see the website to learn more.','更多信息请见官网。'],
+ ['Loads of drumkits to choose from','提供多种鼓组音色供你选择。'],
+ ['Music notation and composition software','制谱与作曲软件'],
+ ['A Mixer with unlimited mixer channels and arbitrary number of effects','混音器的通道数量不受限制，可以按需添加效果器。'],
+ ['Support for color profiles and different color modes: RGBA, Indexed (palettes up to 256 colors), Grayscale.','支持色彩配置文件和多种色彩模式，包括 RGBA、索引色（调色板最多 256 色）和灰度。'],
+ ['Other useful keys include the Esc key, which is used to go to the menu or to go up a level in the menu.','按 Esc 可打开菜单或返回上一级菜单。'],
+ ['The menu can be navigated using the arrow keys or the mouse.','可以用方向键或鼠标选择菜单项。'],
+ ['The following Qt components are necessary: Core, Concurrent, Network, PrintSupport, SVG, Widgets, Core5Compat.','需要以下 Qt 组件，包括 Core、Concurrent、Network、PrintSupport、SVG、Widgets 和 Core5Compat。'],
+ ["High-performance inference of OpenAI's Whisper automatic speech recognition (ASR) model:",'对 OpenAI 的 Whisper 自动语音识别（ASR）模型进行高性能推理。'],
+ ['See the migration guide.','请参阅迁移指南。'],
+ ['Read and follow our Code of Conduct.','请阅读并遵守我们的行为准则。']
+])reviewed.set(en,zh)
 function curatedTranslation(t){
  if(reviewed.has(t))return reviewed.get(t)
  const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)

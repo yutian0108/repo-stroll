@@ -125,21 +125,30 @@ async function lookupTerm(value){
  }
  return {term:value,key:k,meaning:meaning||'暂无词条，可能是名称或缩写。',ipa,base,form:row?.[3]||'',special:!!domain,extra:domain?(lemma?.[1]||row?.[1]||''):''}
 }
-function sentenceParts(t){
+function sentenceParts(t,literals=[]){
  const alert=t.match(/^\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i)?.[0]||''
- const parts=Array.from(segments.segment(t.slice(alert.length)),p=>p.segment.trim()).filter(Boolean)
+ const original=t.slice(alert.length)
+ // Segment a same-length copy so boundaries map back to unmodified code.
+ let shadow=original
+ for(const literal of literals){
+  if(literal&&/[.?!]/.test(literal))shadow=shadow.replaceAll(literal,()=>literal.replace(/[.?!]/g,'x'))
+ }
+ shadow=shadow.replace(/(^|[\s(])\.(?=[\w./\\])/g,'$1x')
+ const parts=Array.from(segments.segment(shadow),p=>original.slice(p.index,p.index+p.segment.length).trim()).filter(Boolean)
  if(alert)parts[0]=(alert+(parts[0]||'')).trim()
  return parts
 }
 function linesFrom(blocks){
  const out=[]
  for(const [tag,txt,inline=[]] of blocks){
-  const t=txt.replace(/\s+([,.:;!?])/g,'$1').replace(/\s+/g,' ').trim()
+  // A dot can begin a filename, path or product such as .NET. Only
+  // remove markup-added spaces in front of standalone punctuation.
+  const t=txt.replace(/\s+([,.:;!?])(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim()
   if(!t||/[•·|]/.test(t)&&(t.split(/[•·|]/).length>=4)||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
   const literals=inline.filter(s=>s.length<=200).slice(0,48)
   const hasEnglish=hasEnglishProse(t,literals)
   if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish,literals})
-  else for(const s of sentenceParts(t)){
+  else for(const s of sentenceParts(t,literals)){
    if(s.length<2)continue
    out.push({tag,text:s,english:hasEnglishProse(s,literals),literals:literals.filter(v=>s.includes(v))})
   }

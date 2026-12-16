@@ -24,6 +24,7 @@ with sync_playwright() as p:
  t.route('**/api/search',answer)
  def enter(q):
   t.fill('#search',q)
+  if t.locator('#suggest .primary-area').count():t.press('#search','ArrowDown')
   t.press('#search','Enter')
  def click(sel):t.locator(sel).first.click()
  try:
@@ -44,6 +45,7 @@ with sync_playwright() as p:
   t.screenshot(path=root/'area-search.png')
   t.evaluate("search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true}))")
   assert t.evaluate('zone===null')
+  t.press('#search','ArrowDown')
   t.press('#search','Enter')
   t.wait_for_selector('.zone-head')
   assert t.locator('.zone-head h1').inner_text()=='艺术创作'
@@ -74,7 +76,7 @@ with sync_playwright() as p:
   assert t.evaluate("field==='AI 专区'&&shown.length&&shown.every(r=>r.group===field)")
   t.fill('#search','艺术')
   t.press('#search','ArrowDown');t.press('#search','ArrowDown')
-  assert t.evaluate("search.getAttribute('aria-activedescendant')==='suggestion-1'")
+  assert t.evaluate("search.getAttribute('aria-activedescendant')==='suggestion-2'")
   t.press('#search','Enter')
   assert t.evaluate("field==='绘画工具'")
   click('.zone-head [data-a=home]')
@@ -93,7 +95,7 @@ with sync_playwright() as p:
   click('.empty [data-a=refine]')
   assert t.evaluate("document.activeElement===search&&search.value==='zzempty'")
   t.fill('#search','摄影')
-  t.press('#search','Control+Enter')
+  t.press('#search','Enter')
   t.wait_for_selector('.search-areas')
   assert t.evaluate("page==='search'&&query==='摄影'")
   enter('topic:pixel-art')
@@ -114,7 +116,7 @@ with sync_playwright() as p:
    click('#suggest [data-a=area]')
    assert t.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
    assert t.evaluate("zone.title==='摄影影像'")
-  print('PASS',len(queries),'requests, mobile widths, areas, aliases, IME, Ctrl+Enter, project links, art, photo, AI, R/Q, empty and arbitrary areas')
+  print('PASS',len(queries),'requests, mobile widths, areas, aliases, IME, Enter, project links, art, photo, AI, R/Q, empty and arbitrary areas')
   assert not errors,errors
  except Exception:
   print('JS',errors,'queries',queries[-5:],'page',t.evaluate('[page,field,zone?.title,shown.length]'))

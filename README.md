@@ -6,6 +6,16 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
+## v1.3.2 · 回车直接搜索 GitHub
+
+按 **/**，输入「前端」，按 **Enter** 直接搜索 GitHub。想进分区、按用途找工具或打开具体仓库，可以点击对应建议，也可以按 **↓** 选中再回车。在线查询没有结果或网络异常时，可手动查看本地匹配。
+
+![输入关键词后默认在 GitHub 搜索](docs/enter.png)
+
+双语简介里，英文有时会单独写明系统要求或使用范围。遇到「仅限个人使用」「仅支持 Windows」等情况，程序会尽量把这些补充信息和中文简介一起显示。
+
+阅读 README 时，文件名、配置参数和快捷键会尽量按原样保留。自动检查也会留意常见的数量上下限，以及复制、重命名等操作的方向。遇到重要限制请对照原文。
+
 ## v1.3.1 · 更准确地读懂项目说明
 
 翻译时会把项目名、代码、命令、版本条件和数值单位放在一起核对。例如，看到「需要 Python 3.10 或更高版本」或「以 60 fps 录制 4K 视频」时，可以直接对照原文中的环境要求和参数。
@@ -14,7 +24,7 @@ A Windows app for exploring public GitHub projects and learning English from the
 
 ## v1.3 · 贴链接，读项目
 
-复制一个公开仓库的网址，按 **/** 粘贴并回车。也可以直接输入 `excalidraw/excalidraw`。从文件、Issue 或发布页复制的常见链接也会打开对应的仓库概览。按 **Esc** 退出，原来的浏览位置还在。
+复制一个公开仓库的网址，按 **/** 粘贴，点击「直接打开仓库」下的项目。也可以直接输入 `excalidraw/excalidraw`。从文件、Issue 或发布页复制的常见链接也能打开对应的仓库概览。按 **Esc** 退出，原来的浏览位置还在。
 
 ![直接打开仓库](docs/direct.png)
 
@@ -25,13 +35,13 @@ A Windows app for exploring public GitHub projects and learning English from the
 
 ## v1.2 · 说说想做什么
 
-按 **/** 输入「不用安装，在线画流程图」，按回车。第一张卡片会告诉你适合用它做什么，点击 **在线体验** 就能开始画。
+按 **/** 输入「不用安装，在线画流程图」，选择「按用途找项目」里的「画流程图」。第一张卡片会告诉你适合用它做什么，点击 **在线体验** 就能开始画。
 
 ![按用途找项目，直接打开在线工具](docs/needs.png)
 
 也可以试试「新手想剪视频」「手机和电脑互传文件」「我想找 Notion 的替代品」。拿不准时，点 **对比** 就能直接比较前两个或前三个项目。需要调整条件再打开 **筛选**。
 
-这个入口用本地词组、用途规则和人工选介匹配 48 类任务。已识别的需求通过主题词向 GitHub 补充项目。未匹配到用途时沿用领域或仓库搜索，**Ctrl + Enter** 始终用原文搜索 GitHub。价格、兼容性和登录要求请以作者说明为准。
+这个入口用本地词组、用途规则和人工选介匹配 48 类任务。选择用途后通过主题词向 GitHub 补充项目。直接按回车会用输入的关键词在线搜索。价格、兼容性和登录要求请以作者说明为准。
 
 ## v1.1 · 先试试，再决定要不要安装
 
@@ -45,7 +55,7 @@ A Windows app for exploring public GitHub projects and learning English from the
 
 ## 试试从一个设计项目出发
 
-1. 按 **/** 输入「设计」或「摄影」，进入分区。也可以直接按 **R** 随机逛，按 **Q** 回到上一项。
+1. 按 **/** 输入「设计」或「摄影」，点击相关分区。也可以直接按 **R** 随机逛，按 **Q** 回到上一项。
 2. 打开 Penpot 一类的设计工具，点 **多看同类**。如果当前项目池有合适的作品，会立刻给出最多三项，列出共同主题和项目简介。
 3. 按 **E** 进入专注阅读，选 **原文**。遇到不确定的句子，只点那一行的 **看译文**。也可以直接切换双语对照。
 4. 点单词或划选短语，连同出处、原句一起收入生词本。点 **本篇复习**，在原句里回忆这些词，完成后接着读。
@@ -75,7 +85,8 @@ A Windows app for exploring public GitHub projects and learning English from the
 | R / Q | 向前随机逛 / 沿原路返回 |
 | J / K | 按列表顺序前进 / 后退 |
 | / | 搜索项目或领域，也能粘贴仓库网址 |
-| Ctrl + Enter | 跳过建议，直接搜索 GitHub。已识别的仓库链接使用作者名和仓库名 |
+| Enter | 搜索 GitHub。已识别的仓库链接使用作者名和仓库名 |
+| ↑ ↓ 再按 Enter | 打开选中的分区、用途或项目 |
 | E | 进入或退出专注阅读 |
 | ← / → | 在放大预览中切换图片 |
 | S | 收藏或取消收藏 |
@@ -112,6 +123,7 @@ work\venv\Scripts\python.exe app.py --headless --port 43847
 $env:TEST_URL = "http://127.0.0.1:43847/"
 work\venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
 work\venv\Scripts\python.exe -X utf8 tests\experience.py
+work\venv\Scripts\python.exe -X utf8 tests\search.py
 work\venv\Scripts\python.exe -X utf8 tests\needs.py
 work\venv\Scripts\python.exe -X utf8 tests\guide_ui.py
 work\venv\Scripts\python.exe -X utf8 tests\interests.py

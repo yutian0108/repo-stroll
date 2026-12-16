@@ -4,12 +4,13 @@
 .area-icon{display:inline-grid;place-items:center;flex:none;width:35px;height:35px;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
 #suggest .area-option{padding:9px 11px;gap:11px}
 #suggest .area-option>.i{color:var(--muted)}
-#suggest .primary-area{background:var(--soft)}
 #suggest button.active,#suggest .area-option:hover,#suggest .find:hover{background:var(--tint);color:var(--violet)}
 #suggest .area-option .title{color:var(--text);letter-spacing:0}
 #suggest .area-option .who{gap:2px}
 #suggest .area-option kbd{margin-left:auto}
-#suggest .find{position:sticky;bottom:0;margin-top:7px;box-shadow:0 7px 0 var(--top)}
+#suggest .find{margin:0 0 5px}
+#suggest .find:not(.active):not(:hover){background:transparent;color:var(--copy)}
+#suggest .find:not(.active) kbd{visibility:hidden}
 #suggest .find.active{outline:1px solid var(--violet);outline-offset:-1px}
 .area-chips,.zone-head{display:flex;align-items:center;gap:8px}
 .area-chips{flex-wrap:wrap}
@@ -38,8 +39,6 @@
 .search-keys{margin-left:auto;gap:5px;font-size:11px;letter-spacing:0}
 .search-keys kbd:not(:first-child){margin-left:6px}
 #suggest .find kbd{white-space:nowrap;font-size:11px}
-#suggest:has(.active) .primary-area:not(.active) kbd{visibility:hidden}
-#suggest:has(.active) .primary-area:not(.active):not(:hover){background:transparent}
 .paneltop .panel-key{width:auto;gap:5px;padding-inline:6px}
 .paneltop .stream-state{min-width:0}
 .paneltop .stream-state i{flex:none}

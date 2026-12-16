@@ -5,6 +5,7 @@ feed 从趋势页读取日榜、周榜、月榜和中文榜。近期新星与主
 """
 from __future__ import annotations
 from contextlib import nullcontext
+from html import unescape
 import datetime as dt
 import json, re, threading, time, urllib.parse as url
 from pathlib import Path
@@ -15,7 +16,7 @@ from network import session
 
 BASE = Path(__file__).resolve().parent
 SEED = BASE / 'seed'
-UA = {'User-Agent':'GuangGuangGitHub/1.3.1 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
+UA = {'User-Agent':'GuangGuangGitHub/1.3.2 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,60}/[\w.-]{1,125}',re.ASCII)
 LANGS = {'Python':'python','JavaScript':'javascript','TypeScript':'typescript','Go':'go','Rust':'rust','Java':'java','C++':'c++','C':'c','C#':'c%23','Swift':'swift','Kotlin':'kotlin','Dart':'dart','Vue':'vue','HTML':'html','Ruby':'ruby','PHP':'php','Lua':'lua','Shell':'shell','Jupyter Notebook':'jupyter-notebook'}
 PERIOD = ('daily','weekly','monthly')
@@ -51,8 +52,6 @@ def num(tag):
 def translated(row,blurbs):
     raw=row['raw']
     summary=blurbs.get(row['id'].lower(),'')
-    if not summary and re.search('[一-鿿]',raw):
-        summary=re.split(r'\s+\|\s+[A-Z]',raw)[0].strip()
     row['desc']=summary or raw
     return row
 
@@ -77,7 +76,7 @@ def parse_trending(data,blurbs):
     return rows
 
 def parse_search(data,blurbs,discovery=False):
-    results=json.loads(data)
+    results=data if isinstance(data,dict) else json.loads(data)
     rows=[]
     for x in results['items']:
         name=x['full_name']
@@ -88,6 +87,48 @@ def parse_search(data,blurbs,discovery=False):
             forks=x['forks_count'],topics=x.get('topics',[])[:14],site=x.get('homepage') or '',
             created=x['created_at'][:10],pushed=x['pushed_at'][:10],license=(x.get('license') or {}).get('spdx_id') or ''),blurbs))
     return rows
+
+def parse_search_page(data,blurbs,page):
+    """Extract only public repository fields. Never embed the remote HTML."""
+    doc=BeautifulSoup(data.decode('utf-8','replace'),'html.parser')
+    for node in doc.select('script[data-target="react-app.embeddedData"]'):
+        payload=json.loads(node.get_text()).get('payload') or {}
+        route=payload.get('blackbirdSearchRoute',payload)
+        if not isinstance(route,dict) or not isinstance(route.get('results'),list):continue
+        if route.get('errors') or route.get('type') not in ('repositories','Repositories'):continue
+        if int(route.get('page',page))!=page:continue
+        items=[]
+        for x in route['results']:
+            repo=(x.get('repo') or {}).get('repository') or {}
+            if not x.get('public') or not repo.get('owner_login') or not repo.get('name'):continue
+            name=repo['owner_login']+'/'+repo['name']
+            raw=cleaned(unescape(re.sub(r'</?em>', '', x.get('hl_trunc_description') or '')))
+            if not valid(name) or SKIP.search(name+' '+raw):continue
+            items.append(translated(dict(id=name,raw=raw,lang=x.get('language') or '',
+                stars=x.get('followers'),topics=(x.get('topics') or [])[:14],archived=bool(x.get('archived'))),blurbs))
+        if route['results'] and not items:raise ValueError('unavailable')
+        return items,page<int(route.get('page_count') or 0)
+    raise ValueError('unavailable')
+
+def manual_search(query,page,blurbs,provider=''):
+    """Keep paging on the same provider since their page sizes differ."""
+    if provider not in ('','api','web'):raise ValueError('provider')
+    params={'q':query,'type':'repositories','p':page}
+    link='https://github.com/search?'+url.urlencode(params)
+    if provider!='web':
+        try:
+            data=get('https://api.github.com/search/repositories',
+                     {'q':query,'per_page':30,'page':page},timeout=(3.5,6))
+            results=json.loads(data)
+            items=parse_search(results,blurbs)
+            return dict(items=items,at=int(time.time()),link=link,provider='api',more=len(results['items'])==30)
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code<500 or provider or page>1:raise
+        except (requests.RequestException,ValueError,KeyError):
+            if provider or page>1:raise
+    html=get('https://github.com/search',params,timeout=(3.5,6))
+    items,more=parse_search_page(html,blurbs,page)
+    return dict(items=items,at=int(time.time()),link=link,provider='web',more=more)
 
 def trending_url(key,lang):
     if key not in (*PERIOD,'zh'): raise ValueError('key')
@@ -135,7 +176,11 @@ def preview(data,repo=None):
             text=cleaned(el.get_text(' ',strip=True))
             if not text or len(text)<2 or text.count('|')>=4 or (el.name=='p' and len(text)<20 and el.select_one('a')): continue
             if re.fullmatch(r'[\s\-|·•:]+',text): continue
-            blocks.append(['h' if el.name.startswith('h') else el.name,text])
+            row=['h' if el.name.startswith('h') else el.name,text]
+            inline=[cleaned(code.get_text(strip=True)) for code in el.select('code')]
+            literals=[s for s in inline if s and len(s)<=200 and s in text][:48]
+            if literals:row.append(literals)
+            blocks.append(row)
             total+=len(text)
             if total>4000 or len(blocks)>=26: break
     if not about and not blocks: raise ValueError('no preview')

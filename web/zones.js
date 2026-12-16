@@ -185,7 +185,7 @@ function areaButton(spec,primary=false){
  const action=spec.keyword?act('keyword',spec.keyword):act('area',spec.name)
  return '<button class="area-option'+(primary?' primary-area':'')+'" '+action+'>'+areaIcon(spec)+
   '<span class="who"><b class="title">'+(spec.keyword?'逛「'+e(spec.title)+'」分区':e(spec.title))+'</b><span>'+e(spec.description)+'</span></span>'+
-  (primary?'<kbd>↵</kbd>':ico('ChevronRight',16))+'</button>'
+  ico('ChevronRight',16)+'</button>'
 }
 function areaChips(names){
  return names.map(name=>{

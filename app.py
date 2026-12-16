@@ -14,7 +14,7 @@ import socket
 import platform
 from releases import latest
 from pictures import picture, SITES
-from source import BASE, SEED, read, feed, image_type, valid, LANGS, PERIOD
+from source import BASE, SEED, read, feed, image_type, valid, LANGS, PERIOD, manual_search
 from avatars import AvatarStore
 from readmes import get_preview
 from translate import render
@@ -139,10 +139,11 @@ def action(body):
         if cmd=='views':return dict(at=t)
         return s
 
-def cached_feed(key,lang='',force=False,query='',page=1):
+def cached_feed(key,lang='',force=False,query='',page=1,provider=None):
     if key=='search':
         if not query or len(query)>200 or page not in range(1,11): raise ValueError('search')
         # Search terms and results live in memory only.
+        if provider is not None:return manual_search(query,page,blurbs,provider)
         return feed(key,lang,blurbs,query,page)
     if key not in KEYS or (lang and lang not in LANGS): raise ValueError('key')
     path='feeds/'+key+('-'+hashlib.sha256(lang.encode()).hexdigest()[:14] if lang else '')+'.json'
@@ -206,9 +207,10 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('literals')
                 return self.send(dict(text=render(text,literals)))
             if p=='/api/search':
-                return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1))))
+                provider=body.get('provider','') if body.get('manual') is True else None
+                return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1)),provider))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.1'))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.3.2'))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},
                 collection=collection,library=state(),languages=list(LANGS),cachedAvatars=avatars.known(),

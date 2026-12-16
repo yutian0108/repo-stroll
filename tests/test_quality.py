@@ -4,11 +4,49 @@ import unittest
 from unittest.mock import patch
 
 from technical import protect
+from source import preview, translated
 from translate import _render, render
 from translation_quality import checked
 
 
 class OutputChecks(unittest.TestCase):
+    def test_parameters_as_units(self):
+        for value in ['--port=8080','--host=127.0.0.1','DEBUG=false','./dist/','/var/www/html/',
+                      '@scope/pkg@1.5.0','Ctrl + Shift + P','⌘ + S','Tone.now()','React Native',
+                      '3.x','^18.16.0','GNU General Public License 3']:
+            with self.subTest(value=value):
+                self.assertEqual(protect('Use '+value+'.',[]),('Use {1}.',{'{1}':value}))
+
+    def test_keep_constraint_direction(self):
+        values={'{1}':'20 MB','{2}':'30 MB'}
+        source='At least {1}, at most {2}.'
+        self.assertIsNone(checked(source,'至多 {1}，至少 {2}。',values))
+        self.assertIsNotNone(checked(source,'至少 {1}，最多 {2}。',values))
+        self.assertIsNone(checked('Copy {1} to {2}.','将 {2} 复制到 {1}。',values))
+        self.assertIsNone(checked('Reduce from {1} to {2}.','由 {2} 降至 {1}。',values))
+        self.assertIsNone(checked('Not available.','免费提供。',{}))
+        self.assertIsNotNone(checked('No more than {1}.','最多 {1}。',{'{1}':'32 MB'}))
+
+    def test_config_and_direction(self):
+        cases=[
+            ('Set DEBUG=false to disable logging.', '设置 DEBUG=false 可关闭日志记录。'),
+            ('Run the app with --port=4545 --host=localhost.', '使用 --port=4545 --host=localhost 启动应用。'),
+            ('Copy the contents of ./out/ to /srv/public/.','将 ./out/ 中的内容复制到 /srv/public/。'),
+            ('Rename config.test.json to config.json.','将 config.test.json 重命名为 config.json。'),
+            ('Press ⌘ + S to save your changes.','按 ⌘ + S 保存更改。'),
+            ('Do not commit your .env file.','请勿将 .env 提交到仓库。'),
+            ('Supports Python 3.12 but not Python 3.9.','支持 Python 3.12，不支持 Python 3.9。'),
+        ]
+        with patch('translate.sentence',side_effect=AssertionError('unexpected model call')):
+            for text,zh in cases:
+                with self.subTest(text=text):self.assertEqual(render(text),zh)
+
+    def test_retain_bilingual_and_inline_code(self):
+        raw='在本机管理你的所有图片 | For personal use only.'
+        self.assertEqual(translated(dict(id='org/pictures',raw=raw),{})['desc'],raw)
+        body=b'<article class="markdown-body"><p>Set <code>FOO=false</code> in <code>.env</code> first.</p></article>'
+        self.assertEqual(preview(body)['blocks'][0][2],['FOO=false','.env'])
+
     def setUp(self):
         _render.cache_clear()
         self.addCleanup(_render.cache_clear)

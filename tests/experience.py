@@ -75,6 +75,7 @@ async def check():
             await page.fill('#search', link)
             assert await page.locator('#suggest .primary-area').get_attribute('data-v')=='Other/Example'
             assert len(queries)==before
+            await page.press('#search','ArrowDown')
             await page.press('#search','Enter')
             await wait("detail?.id==='Other/Example'&&detail.raw.includes('flow2api')")
             assert any('Other%2FExample' in url and 'about=1' in url for url in previews)
@@ -91,7 +92,7 @@ async def check():
             for value in ['org/repo','org/repo.git','github.com/org/repo/','https://github.com/org/repo/issues/1']:
                 assert await page.evaluate('q=>repositoryName(q)',value)=='org/repo'
             await page.fill('#search','org/repo')
-            await page.press('#search','Control+Enter')
+            await page.press('#search','Enter')
             await wait("page==='search' && query==='org/repo'")
             assert 'org/repo' in queries
             assert await page.evaluate('''() => {
@@ -109,6 +110,14 @@ async def check():
                     && !authorSummary('A desktop editor with 30 fps preview | 支持离线使用的桌面编辑工具')
                     && !keepsDetails('Search in 100 ms.', '100 米内搜索。')
                     && !keepsDetails('Requires Python >= 3.10.', '需要 Python 3.10。')
+                    && !keepsDetails('Requires Python 3.10+.', '需要 Python 3.10。')
+                    && !keepsDetails('Set DEBUG=false.', '请设置为假。')
+                    && !keepsDetails('Use --port=8080.', '使用 8080 端口。')
+                    && !authorSummary('管理你的照片和视频 | This app is for personal use only.')
+                    && !localizedDescription({id:'org/pics',raw:'管理你的照片和视频 | This app is for personal use only.',desc:'管理你的照片和视频'})
+                    && !authorSummary('管理你的照片和视频 | This app only runs on Windows.')
+                    && linesFrom([['p','Use .NET 8 and ./bin/run. Copy .env.example to .env.']]).map(x=>x.text).join('|')==='Use .NET 8 and ./bin/run.|Copy .env.example to .env.'
+                    && sentenceParts('Try Foo. Bar today. Next step.', ['Foo. Bar']).length===2
                     && !keepsDetails('Click the star.', '点击 QQ。')
                     && !keepsDetails('Use MyApp.', '使用软件。', ['MyApp'])
                     && keepsDetails('Requires 8 GB. Runs at 60 fps.', '以 60 fps 运行，需要 8 GB。')

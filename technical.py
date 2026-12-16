@@ -92,7 +92,21 @@ TERMS={
  'image editor':'图像编辑器','video editor':'视频编辑器','vector drawing':'矢量绘图',
  'time tracking':'时间记录','photo editor':'照片编辑器','file sharing':'文件共享',
  'free accounts':'免费账号','free account':'免费账号','free plan':'免费套餐','free trial':'免费试用',
- 'memory usage':'内存占用','tracking time':'记录时间','command line tool':'命令行工具'
+ 'memory usage':'内存占用','tracking time':'记录时间','command line tool':'命令行工具',
+ 'spaced repetition':'间隔重复','flashcards':'记忆卡片','flashcard':'记忆卡片',
+ 'drumkits':'鼓组音色','drum kits':'鼓组音色','sheet music':'乐谱','mixer channels':'混音通道',
+ 'music notation and composition':'制谱与作曲','whiteboard':'白板','docs':'文档',
+ 'official docs':'官方文档','developer docs':'开发文档','the wiki':'项目 Wiki',
+ 'arrow keys':'方向键','esc key':'Esc 键','color profiles':'色彩配置文件',
+ 'palettes':'调色板','colors':'颜色','creative coding':'创意编程','vector maps':'矢量地图',
+ 'local-first':'本地优先的','self-hosting':'自行部署','self-host':'自行部署',
+ 'migration guide':'迁移指南','latest stable version':'最新稳定版','code of conduct':'行为准则',
+ 'pull requests welcome':'欢迎提交合并请求','production environment':'生产环境',
+ 'commercial use':'商业用途','personal use':'个人使用','automatic speech recognition':'自动语音识别',
+ 'high-performance inference':'高性能推理','pretrained':'预训练的','cross platform':'跨平台',
+ 'source distribution':'源码发行包','documentation site':'文档网站','brand logos':'品牌标志',
+ 'contributor\'s license agreement':'贡献者许可协议','contributor license agreement':'贡献者许可协议',
+ 'building the source code':'编译源代码','build the source code':'编译源代码'
 }
 # Commands, identifiers, paths and version strings must remain usable after translation.
 _COMMAND=re.compile(
@@ -108,20 +122,26 @@ _EMOJI=re.compile(
 # Match complete addresses, code, paths and measurements before looking for
 # their individual words. In particular, the "ms" in 100 ms is not metres.
 _CODE=re.compile(
- r'\x60+[^\x60\n]+\x60+|https?://[^\s<>()\x60]+|[\w.+-]+@[\w.-]+\.\w+|'
+ r'\x60+[^\x60\n]+\x60+|https?://[^\s<>()\x60]+|'
+ r'(?<![\w.-])(?:--[\w-]+(?:=(?:"[^"\n]+"|[^\s,;\x60]+))?|'
+ r'[A-Za-z_]\w*=(?:"[^"\n]+"|[^\s,;\x60=<>]+)|'
+ r'@[\w.-]+/[\w.-]+(?:@[\w.^~+-]+)?|[\w.+-]+@[\w.-]+\.\w+|'
+ r'(?:Ctrl|Cmd|Alt|Shift|Meta|Command|Option|⌘|⇧|⌥|⌃)(?:\s*\+\s*[\w⌘⇧⌥⌃]+)+|'
+ r'(?:[A-Za-z_]\w*\.)+[A-Za-z_]\w*\(\)|'
+ r'(?:[A-Za-z]:\\|\.{0,2}/|~/|[\w.-]+/)(?:[\w.+@-]+[/\\])*[\w.+@-]+[/\\]?)|'
  r'(?<![\w.])(?:\.(?:env|gitignore|npmrc|editorconfig)(?:\.[\w-]+)*|'
- r'(?:[A-Za-z]:\\|\.{0,2}/|~/)(?:[\w.+@-]+[/\\])*[\w.+@-]+|'
- r'(?:Ctrl|Cmd|Alt|Shift|Meta|Command)(?:\+[a-zA-Z0-9]+)+|'
- r'@[\w.-]+/[\w.-]+)(?!\w)',re.ASCII)
+ r'[\w.-]+\.(?:md|yml|yaml|json|toml|txt|css|js|sh|bat|ps1|py|ini|conf|rs|exe|ts))(?!\w)',re.ASCII)
 _NUMBER=r'(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)*'
 _MEASURE=re.compile(
- r'(?<![\w./-])(?:(?:>=|<=|==|[<>≥≤~≈$€£+-])\s*)?'
- r'(?:v\d+(?:\.\d+)+(?:[-+][\w.-]*\w)?|'+_NUMBER+
+ r'(?<![\w./-])(?:(?:>=|<=|==|!=|[<>≥≤~^≈$€£+-])\s*)?'
+ r'(?:v?\d+(?:\.\d+)*\.x|v\d+(?:\.\d+)+(?:[-+][\w.-]*\w)?|'+_NUMBER+
  r'(?:\s*(?:[x×:/–-])\s*'+_NUMBER+r')*|\d+)(?:\+)?'
  r'(?:\s*(?:[KMGTPE]i?B(?:/s)?|[KMGT]?(?:bps|Hz)|fps|dpi|px|MP|ms|µs|ns|GBps|MBps|s|%|×|°[CF]))?(?![\w-])',re.ASCII|re.I)
 _PRODUCT=re.compile(
  r'(?<![\w-])(?:C\+\+(?:\d+)?|[CF]#|\.NET(?: Core)?(?: \d+(?:\.\d+)*)?|'
  r'GitHub (?:Pages|Actions|Desktop)|Visual Studio Code|Tailwind CSS|OBS Studio|Android Studio|'
+ r'React Native|Visual Studio|Moonlight|Whisper|Bootstrap|Photoshop|Weblate|WebAssembly|Mastodon|'
+ r'webpack|Vite|gradlew|GNU (?:Affero )?General Public License(?: v?\d+(?:\.\d+)*)?|'
  r'Apple (?:TV|Watch)|IntelliJ IDEA|Microsoft PowerToys|Nerd Fonts?|JetBrains|GoLand|KOReader|'
  r'(?:Node|Vue|Next|Three|three|Nuxt)\.js|Windows|Android|macOS|Linux|Ubuntu|Debian|iOS|'
  r'GitHub|GitLab|Docker|Kubernetes|Python|TypeScript|JavaScript|Rust|Swift|Zig|Ruby|Java|'
@@ -144,13 +164,19 @@ def protect(text,literals,*,originals=None):
     def add(start,end,value):
         if any(a<end and start<b for a,b,_ in spans):return
         spans.append((start,end,value))
-    for m in _CODE.finditer(text):
-        value=m.group().rstrip('.,;:!?')
-        if value:add(m.start(),m.start()+len(value),value)
+    # Resolve enclosing spans first, e.g. a URL containing a version, an
+    # inline command containing an assignment or a path ending with a slash.
+    fixed=[]
+    for pattern in (_CODE,_COMMAND,_PRODUCT,_MEASURE):
+        for m in pattern.finditer(text):
+            value=m.group().rstrip('.,;:!?')
+            if value:fixed.append((m.start(),m.start()+len(value),value))
     for literal in sorted(set(literals),key=len,reverse=True):
         if not literal:continue
         for m in re.finditer(r'(?<!\w)'+re.escape(literal)+r'(?!\w)',text):
-            add(m.start(),m.end(),literal)
+            fixed.append((m.start(),m.end(),literal))
+    for item in sorted(fixed,key=lambda span:span[0]-span[1]):
+        add(*item)
     for m in re.finditer(r'\bAI agents?\b',text):
         add(m.start(),m.end(),TERMS[m[0].lower()])
     for m in re.finditer(r'(?<=\bagent with )memory\b|(?<=\bassistant with )memory\b',text,re.I):
@@ -158,7 +184,7 @@ def protect(text,literals,*,originals=None):
     for m in re.finditer(r'(?<= )flags?\b',text,re.I):
         if re.search(r'(?:--?[\w-]+|\x60--?[\w-]+\x60) $',text[:m.start()]):
             add(m.start(),m.end(),'参数')
-    for pattern in (_COMMAND,_PRODUCT,_MEASURE,_LITERAL,_EMOJI):
+    for pattern in (_LITERAL,_EMOJI):
         for m in pattern.finditer(text):
             value=m.group().rstrip('.,;:') if pattern is not _EMOJI else m.group()
             add(m.start(),m.start()+len(value),value)

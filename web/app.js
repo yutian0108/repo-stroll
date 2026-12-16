@@ -161,7 +161,9 @@ function toolbar(){
   '<div class="sep"></div>'+modeTabs()+'</div>'
  }else if(page==='search'){
   head.innerHTML='<div class="head"><div class="row">'+icon('home','ArrowLeft','返回发现')+'<h1>搜索结果</h1></div>'+modeTabs()+'</div>'
-  bar.innerHTML='<div class="head-sub">“'+e(query)+'” · '+(busy?'正在搜索 GitHub…':(results?.local?'本地匹配 ':'已找到 ')+shown.length+' 个项目')+'</div>'+external('https://github.com/search?type=repositories&q='+encodeURIComponent(query),'在 GitHub 搜索 '+ico('ArrowUpRight',16),'text-btn')
+  const source=results?.local?'本地匹配':results?.provider==='web'?'GitHub 网页':'GitHub'
+  const count=busy?'正在搜索 GitHub…':error&&!shown.length?'暂未取得搜索结果':source+' · '+shown.length+' 个项目'
+  bar.innerHTML='<div class="head-sub">“'+e(query)+'” · '+count+'</div>'+external('https://github.com/search?type=repositories&q='+encodeURIComponent(query),'在 GitHub 打开 '+ico('ArrowUpRight',16),'text-btn')
   const nearby=findAreas(query).map(x=>x.spec.name)
   const custom=interestQuery(query)&&!nearby.length?'<button class="area-link" '+act('keyword',query)+'>'+ico('Compass',15)+'按这个关键词逛</button>':''
   if(nearby.length||custom)head.insertAdjacentHTML('beforeend','<div class="area-chips search-areas"><span>相关分区</span>'+areaChips(nearby)+custom+'</div>')
@@ -243,7 +245,12 @@ function redraw(partial=false){
   if(inMix())cards.innerHTML='<div class="loading">正在准备更多'+e(field)+'项目…</div>'
   else if(busy)cards.innerHTML='<div class="loading"><span class="spin">'+ico('Loader',26)+'</span>正在从 GitHub 获取项目…</div>'
   else if(page==='home'&&unread)cards.innerHTML=empty('CheckCheck','这一页已经逛完了','可以换个榜单，或随机探索其他作品。','random','随便逛逛')
-  else if(page==='search'||filter)cards.innerHTML=empty('SearchX','没有找到匹配的项目','换一个关键词，或试试作者名和项目名。')
+  else if(page==='search'){
+   const n=match(fullList(),query).length
+   cards.innerHTML=empty('SearchX',error?'暂时无法获取在线结果':'GitHub 没有找到匹配的仓库',
+    error?'可以重试，或在 GitHub 网页上继续搜索。':'换个关键词，或试试作者名和项目名。',n?'local-search':'','查看本地匹配（'+n+'）')
+  }
+  else if(filter)cards.innerHTML=empty('SearchX','没有找到匹配的项目','换一个关键词，或试试作者名和项目名。')
   else if(page==='saved')cards.innerHTML=empty('Bookmark','这里可以留住喜欢的项目','点一下项目右上角的书签，就能收藏并记下想法。','home','去发现项目')
   else if(page==='history')cards.innerHTML=empty('History',pref.keepHistory?'还没有浏览记录':'已暂停记录足迹',pref.keepHistory?'看过的项目会按时间排在这里。':'你可以在设置中重新开启。',pref.keepHistory?'home':'settings',pref.keepHistory?'去逛逛':'打开设置')
   else cards.innerHTML=empty('Telescope','暂时没有项目','试试其他时间范围或语言。','reset','重置筛选')
@@ -388,19 +395,20 @@ function searchUI(open=true){
  const sections=nearby.map(({spec},i)=>areaButton(spec,direct&&i===0))
  if(q&&interestQuery(q)&&!direct&&sections.length<3)sections.push(areaButton(customArea(q)))
  const heading=t=>'<div class="suggest-label" role="presentation">'+t+'</div>'
- suggest.innerHTML=(!q?heading('按领域逛逛')+'<div class="area-chips">'+areaChips(['艺术创作','摄影影像','AI 专区'])+'</div>'+heading('说说你想做什么')+sampleNeeds():
+ const online=q?'<button class="find active" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(repo||q)+'”</span><kbd>Enter</kbd></button>':''
+ suggest.innerHTML=online+(!q?heading('按领域逛逛')+'<div class="area-chips">'+areaChips(['艺术创作','摄影影像','AI 专区'])+'</div>'+heading('说说你想做什么')+sampleNeeds():
   target?heading('直接打开仓库')+'<button class="area-option primary-area" '+act('suggest',target.id)+'>'+areaIcon({color:'var(--violet)',symbol:'Github'})+
-   '<span class="who"><b class="title">'+e(target.id)+'</b><span>查看项目和双语 README</span></span><kbd>↵</kbd></button>':
+   '<span class="who"><b class="title">'+e(target.id)+'</b><span>查看项目和双语 README</span></span>'+ico('ChevronRight',16)+'</button>':
   need?heading('按用途找项目')+needOption(need):
   sections.length?heading('相关分区')+sections.join(''):'')+
  (matches.length?heading(need?'本地匹配':direct?'分区项目':q?'本地项目':recent.length?'最近看过':'试试这些项目'):'')+
- matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')+
- (q?'<button class="find" '+act('search')+'>'+ico('Search',16)+'<span>在 GitHub 搜索 “'+e(repo||q)+'”</span><kbd>'+(direct?'Ctrl + Enter':'Enter')+'</kbd></button>':'')
+ matches.map(r=>'<button '+act('suggest',r.id)+'>'+avatar(r)+'<span class="who"><b class="title">'+e(r.id)+'</b><span>'+e(summary(r))+'</span></span></button>').join('')
  suggest.querySelector('.suggest-label')?.insertAdjacentHTML('beforeend',
   '<span class="search-keys">'+keycap('↑↓')+'选择 '+keycap('Enter')+'确认 '+keycap('Esc')+'收起</span>')
+ if(q){chosen=0;search.setAttribute('aria-activedescendant','suggestion-0')}
  suggest.querySelectorAll('button').forEach((el,i)=>{
   el.id='suggestion-'+i;el.tabIndex=-1;el.setAttribute('role','option')
-  el.setAttribute('aria-selected','false')
+  el.setAttribute('aria-selected',String(i===chosen))
  })
  suggest.scrollTop=0
  watchImages(suggest)
@@ -417,8 +425,9 @@ function searchKeys(evt){
  if(evt.key==='Escape'){search.blur();searchUI(false);evt.stopPropagation();return}
  if(evt.key==='Enter'){
   evt.preventDefault()
-  const selected=items[chosen]||suggest.querySelector('.primary-area')
-  if(!evt.ctrlKey&&!evt.metaKey&&selected&&!suggest.hidden)selected.click()
+  if(evt.repeat)return
+  const selected=items[chosen]
+  if(!evt.ctrlKey&&!evt.metaKey&&selected&&!selected.matches('.find')&&!suggest.hidden)selected.click()
   else runSearch(search.value)
  }else if(['ArrowDown','ArrowUp'].includes(evt.key)&&items.length){
   evt.preventDefault()
@@ -427,8 +436,6 @@ function searchKeys(evt){
    el.classList.toggle('active',i===chosen)
    el.setAttribute('aria-selected',String(i===chosen))
   })
-  const find=suggest.querySelector('.find kbd')
-  if(find)find.textContent=items[chosen].matches('.find')?'Enter':'Ctrl + Enter'
   search.setAttribute('aria-activedescendant',items[chosen].id)
   items[chosen].scrollIntoView({block:'nearest'})
  }
@@ -441,19 +448,12 @@ async function runSearch(q,more=false){
  if(!more){
   window.scrollTo(0,0)
   searchPage=1
-  results={items:match(fullList(),q),local:true}
+  results={items:[]}
  }
  redraw()
  const requestPage=more?searchPage+1:1
  try{
-  let data
-  try{data=await api('search',{q,page:requestPage})}
-  catch(ex){
-   if(ex.message!=='network'||seq!==s)throw ex
-   await new Promise(done=>setTimeout(done,750))
-   if(seq!==s)return
-   data=await api('search',{q,page:requestPage})
-  }
+  const data=await api('search',{q,page:requestPage,manual:true,provider:more?results.provider||'api':''},24000)
   if(s!==seq)return
   const lookup=new Map(fullList().map(r=>[L(r.id),r]))
   data.items=data.items.map(r=>{
@@ -461,11 +461,10 @@ async function runSearch(q,more=false){
    return hit?.desc&&hit.desc!==hit.raw?{...hit,...r,desc:hit.desc}:r
   })
   searchPage=requestPage
-  results={items:unique([...(more?results.items:[]),...data.items]),more:data.items.length>=22}
-  if(!results.items.length&&match(fullList(),q).length){results={items:match(fullList(),q),local:true};error='GitHub 没有返回项目，下面显示本地匹配。'}
+  results={items:unique([...(more?results.items:[]),...data.items]),provider:data.provider,more:data.more??(data.items.length>=22)}
  }catch(ex){
   if(s!==seq)return
-  error=(ex.message==='limit'?'GitHub 搜索次数已达上限，请稍后重试。':'搜索暂时无法连接 GitHub。')+(more?'':'已改为本地搜索。')
+  error=ex.message==='limit'?'GitHub 搜索次数已达上限，请稍后重试。':more?'下一页暂时加载失败，已保留当前结果。':'暂时无法连接 GitHub。'
  }
  busy=false;redraw()
 }
@@ -635,7 +634,7 @@ function settings(){
  toggle('unread','只看没逛过的','发现页自动隐藏足迹里已看过的项目。')+
  toggle('motion','界面动效','星光闪烁、卡片悬停与面板切换。')+
  '<div class="keyguide"><b>快捷键</b><div>'+
- [['/','搜索'],['↑ ↓','选择建议'],['Enter','确认'],['Ctrl + Enter','直搜 GitHub'],['Q / R','随机浏览后退 / 前进'],['J / K','下一个 / 上一个'],['E','专注阅读'],['S','收藏 / 取消收藏'],['Esc','关闭']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div></div>'+
+ [['/','搜索'],['Enter','搜索 GitHub'],['↑ ↓','选择其他建议'],['Q / R','随机浏览后退 / 前进'],['J / K','下一个 / 上一个'],['E','专注阅读'],['S','收藏 / 取消收藏'],['Esc','关闭']].map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('')+'</div></div>'+
  '<div class="fine">数据来自 GitHub 公开仓库。榜单每小时按需更新，隐藏部分成人内容、垃圾项目和攻击工具。绿色数字表示所选时段内新增的星标。中文机译仅供参考。收藏和笔记只保存在这台电脑上，不会修改 GitHub 账号。</div>'
  modal.insertAdjacentHTML('beforeend',external('/credits.txt','资源与开源许可 '+ico('ArrowUpRight',13),'text-btn credits'))
  if(!modal.open)modal.showModal()
@@ -695,7 +694,10 @@ function onAction(a,v,btn){
  case 'mode':prefs({mode:v});redraw();break
  case 'shuffle':db.collection=shuffled(db.collection);redraw(true);break
  case 'refresh':if(!busy)loadFeed(true);break
- case 'retry':page==='search'?runSearch(query):loadFeed(true);break
+ case 'retry':page==='search'?runSearch(query,!!results?.items?.length):loadFeed(true);break
+ case 'local-search':
+  if(page==='search'&&!busy){results={items:match(fullList(),query),local:true};error='';redraw()}
+  break
  case 'reset':lang='';group='';entryFilter='';loadFeed();break
  case 'show-all':prefs({unread:false});redraw(true);break
  case 'original':

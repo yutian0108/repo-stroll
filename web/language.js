@@ -2,17 +2,19 @@
 // The local English model passes through strings containing Chinese. Send it
 // only English prose and keep the original text available to the reader.
 const hasHan=s=>/[\u3400-\u9fff]/.test(s)
-const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》\r\n]+/gu
+const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》｜\r\n]+/gu
 // Tokens inside Chinese copy are often names of providers, models or
 // packages. Only count the remaining prose when deciding to translate.
 const technicalNames=/\b(?:(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
 const numberTokens=/\d+(?:[.,]\d+)*/g
-const measurements=/(?:>=|<=|==|[<>≥≤])\s*v?\d+(?:\.\d+)*|\d+(?:[.,]\d+)*\s*(?:[KMGT]i?B(?:\/s)?|[KMGT]?Hz|fps|dpi|px|ms|µs|ns|%)(?!\w)/gi
+const measurements=/(?:>=|<=|==|!=|[<>≥≤^~$€£])\s*v?\d+(?:\.\d+)*|v?\d+(?:\.\d+)*\+|\d+(?:[.,]\d+)*\s*(?:[KMGT]i?B(?:\/s)?|[KMGT]?Hz|fps|dpi|px|ms|µs|ns|%)(?!\w)/gi
+const settingsTokens=/(?:--[\w-]+(?:=[^\s,;，。]+)?|\b[A-Za-z_]\w*=(?![=>])[^\s,;，。]+|(?:\.{1,2}\/|~\/)[\w./+-]+|\.env(?:\.[\w-]+)*|@[\w.-]+\/[\w.-]+(?:@[\w.^~+-]+)?)/g
+const settingValues=text=>(text.match(settingsTokens)||[]).map(t=>t.replace(/[.!?]+$/,''))
 function keepsDetails(source,zh,literals=[]){
  if(!zh||typeof zh!=='string'||!zh.trim())return false
  const numbers=t=>(t.match(numberTokens)||[]).sort().join('|')
  if(numbers(source)!==numbers(zh)||(!source.includes('QQ')&&zh.includes('QQ')))return false
- const required=[...(source.match(technicalNames)||[]),...(source.match(measurements)||[]),...literals]
+ const required=[...(source.match(technicalNames)||[]),...(source.match(measurements)||[]),...settingValues(source),...literals]
  return required.every(value=>!value||!source.includes(value)||zh.includes(value))
 }
 function proseIn(run,literals=[]){
@@ -20,7 +22,7 @@ function proseIn(run,literals=[]){
  for(const code of literals)if(code)clean=clean.replaceAll(code,' ')
  const words=clean.match(/[A-Za-z]{2,}/g)||[]
  if(words.length===0)return false
- if(words.length===1)return /^(?:installation|install|usage|overview|features|download|support|license|examples|documentation|contributing|note|warning|run|use|see|read|build|preview|requirements|setup|important|update|quickstart)$/i.test(words[0])
+ if(words.length===1)return /^(?:installation|install|usage|overview|features|download|supports?|license|examples|documentation|contributing|note|warning|run|use|see|read|build|preview|requires?|requirements|setup|important|update|quickstart)$/i.test(words[0])
  if(/^(?:npm|pnpm|yarn|git|pip|cargo|docker)\s/i.test(clean.trim())&&words.length<=3)return false
  return words.some(w=>/[a-z]/.test(w))&&!/^(?:Maple Mono|Nerd Fonts?|Visual Studio Code|IntelliJ IDEA|Android Studio|Mac OS|GitHub Actions|GitHub Pages|Source Code Pro)$/i.test(clean.trim())
 }
@@ -103,7 +105,23 @@ function suppliedIntro(repo,raw){
  return intro?.raw===raw?intro.zh:''
 }
 const descriptionText=r=>r.raw||r.desc||''
-const translationRevision='checked-v4'
+const translationRevision='checked-v5'
+// A useful Chinese summary can still omit constraints from the English half.
+// If so, translate that half too. Keeping both is safer than hiding a warning.
+function extraRestrictions(en,zh){
+ const tests=[
+  [/\b(?:not|never|cannot|without|no|don't|doesn't|can't)\b/i,/不|无|未|禁止|无需|请勿|没有/],
+  [/\b(?:only|exclusively)\b/i,/仅|只|限于/],
+  [/\b(?:commercial|noncommercial)\b/i,/商用|商业/],
+  [/\bpersonal use\b/i,/个人/],
+  [/\b(?:requires?|required|must|needs?)\b/i,/需|必须|必备/],
+  [/\b(?:minimum|at least|or (?:later|newer|higher))\b/i,/至少|最低|以上|更高|更新版本/],
+  [/\b(?:maximum|up to|at most|no more than)\b/i,/最高|最大|至多|上限|不超过|最多/]
+ ]
+ if(tests.some(([original,match])=>original.test(en)&&!match.test(zh)))return true
+ return [...settingValues(en),...(en.match(/\b(?:Windows|macOS|Linux|Android|iOS)\b/gi)||[])]
+  .some(value=>!zh.toLowerCase().includes(value.toLowerCase()))
+}
 function authorSummary(raw){
  if(!hasHan(raw))return ''
  if(!hasEnglishProse(raw))return raw
@@ -116,10 +134,10 @@ function authorSummary(raw){
   if(hasHan(en)||(en.match(/[a-z]{2,}/gi)||[]).length<5)continue
   // A second language sometimes adds a version condition or a name.
   // Keep both halves if the Chinese text alone would lose that information.
-  if((en.match(numberTokens)||[]).some(n=>!(zh.match(numberTokens)||[]).includes(n))||
+  if(extraRestrictions(en,zh)||(en.match(numberTokens)||[]).some(n=>!(zh.match(numberTokens)||[]).includes(n))||
      (en.match(measurements)||[]).some(n=>!zh.includes(n))||
      (en.match(technicalNames)||[]).some(n=>/\d/.test(n)&&!zh.includes(n)))continue
-  const badge=raw.match(/^(?:\p{Extended_Pictographic}[\ufe0f\u200d]*)+\s*/u)?.[0]||''
+  const badge=raw.match(/^(?:(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\ufe0f\u200d\p{Emoji_Modifier}]*)+\s*/u)?.[0]||''
   return (zh.startsWith(badge)?'':badge)+zh
  }
  return ''
@@ -131,7 +149,7 @@ function localizedDescription(r){
  if(r.tip&&r.desc&&r.desc!==raw&&hasHan(r.desc))return r.desc
  const author=authorSummary(raw)
  if(author)return author
- if(r.desc&&r.desc!==raw&&hasHan(r.desc)&&!hasEnglishProse(r.desc)&&
+ if(!hasHan(raw)&&r.desc&&r.desc!==raw&&hasHan(r.desc)&&!hasEnglishProse(r.desc)&&
     !r.translation&&keepsDetails(raw,r.desc))return r.desc
  const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
  if(reviewed)return reviewed

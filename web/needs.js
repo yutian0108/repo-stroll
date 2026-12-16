@@ -118,7 +118,7 @@ function needExamples(need){
 function needOption(need){
  const suffix=[...need.flags].map(k=>needFilters[k]).join(' · ')||'按用途推荐'
  return '<button class="area-option primary-area" '+act('need',need.raw)+'>'+areaIcon({color:'#b498ff',symbol:'WandSparkles'})+
- '<span class="who"><b class="title">'+e(need.task.name)+'</b><span>'+suffix+'</span></span><kbd>↵</kbd></button>'
+ '<span class="who"><b class="title">'+e(need.task.name)+'</b><span>'+suffix+'</span></span>'+ico('ChevronRight',16)+'</button>'
 }
 function sampleNeeds(){
  return '<div class="need-samples">'+needSamples.map(text=>'<button '+act('need',text)+'>'+ico('ArrowUpRight',14)+e(text)+'</button>').join('')+'</div>'

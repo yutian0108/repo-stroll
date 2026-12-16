@@ -19,6 +19,7 @@ with sync_playwright() as p:
  t.route('**/api/preview**',lambda r:r.fulfill(json={'blocks':[['p','A tool for making a nice diagram.']],'guide':{'shots':[]}}))
  def enter(q):
   t.fill('#search',q)
+  t.press('#search','ArrowDown')
   t.press('#search','Enter')
  def click(sel):t.locator(sel).first.click()
  def boot():
@@ -116,13 +117,14 @@ with sync_playwright() as p:
    t.set_viewport_size({'width':width,'height':810})
    t.fill('#search','想找一个 Notion 的替代品')
    assert fits(),width
+   t.press('#search','ArrowDown')
    t.press('#search','Enter')
    assert fits() and t.locator('#toolbar').is_hidden()
    click('[data-a=compare-view]')
    assert fits(),width
    t.keyboard.press('Escape')
   t.fill('#search','画流程图')
-  t.press('#search','Control+Enter')
+  t.press('#search','Enter')
   assert t.evaluate("page==='search'&&query==='画流程图'")
   assert not errors,errors
   print('PASS 48 task mappings, plain speech, existing searches, no keystroke queries, scoped R/Q, filters, online merge, offline results, one-click comparison, 320px to desktop')
