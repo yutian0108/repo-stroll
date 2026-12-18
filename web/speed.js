@@ -171,7 +171,7 @@ async function scheduleText(job){
  processText()
 }
 function translate(text,element=null,priority=3,literals=[]){
- const reviewedText=curatedTranslation(text)
+ const reviewedText=curatedTranslation(text,literals)
  if(!reviewedText&&!canRead(text,literals))return Promise.resolve(text)
  if(reviewedText)return Promise.resolve(reviewedText)
  const key=translationKey(text,literals)

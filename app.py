@@ -214,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                 provider=body.get('provider','') if body.get('manual') is True else None
                 return self.send(cached_feed('search','',False,body['q'].strip(),int(body.get('page',1)),provider))
             return self.send({},404)
-        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.4.0'))
+        if p=='/api/ping':return self.send(dict(name='GuangGuangGitHub',version=2,release='1.4.1'))
         if p=='/api/languages':return self.send(languages.status(HOME))
         if p=='/api/start':
             return self.send(dict(feeds={key:combined('feeds/'+key+'.json') for key in KEYS},

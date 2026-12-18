@@ -158,9 +158,59 @@ for(const [en,zh] of [
  ['See the migration guide.','请参阅迁移指南。'],
  ['Read and follow our Code of Conduct.','请阅读并遵守我们的行为准则。']
 ])reviewed.set(en,zh)
-function curatedTranslation(t){
- if(locale!=='zh')return
- if(reviewed.has(t))return reviewed.get(t)
+// Matched against the complete sentence, including its project name and version.
+for(const [en,zh] of [
+ ["A real-time space simulation that lets you experience our universe in three dimensions.","这款实时太空模拟软件让你在三维空间里探索宇宙。"],
+ ["Clementine is a modern music player and library organizer for Windows, Linux and macOS.","Clementine 是一款现代音乐播放器，也能管理音乐库，支持 Windows、Linux 和 macOS。"],
+ ["A modular, self-hostable workspace for AI coworkers.","一款为 AI 协作助手设计的模块化工作空间，支持自行部署。"],
+ ["This is a multi-plugin marketplace repository.","这个仓库是一个收录多款插件的插件市场。"],
+ ["The root .cursor-plugin/marketplace.json lists all plugins, and each plugin has its own manifest:","根目录下的 .cursor-plugin/marketplace.json 列出了所有插件（plugins），每个插件还有各自的清单文件。"],
+ ["Installing and running Files","安装并运行 Files"],
+ ["Free, open source and community-driven","免费、开源，由社区推动发展"],
+ ["GPlates is a desktop application for the interactive visualisation of plate tectonics.","GPlates 是一款桌面应用，可用交互式图形展示板块运动。"],
+ ["Grocy is a web-based self-hosted groceries & household management solution for your home","Grocy 是一款可自行部署的家庭管理工具，通过浏览器管理食品杂货和日常家务。"],
+ ["A Kakoune / Neovim inspired editor, written in Rust.","一款用 Rust 编写的编辑器，设计灵感来自 Kakoune 和 Neovim。"],
+ ["Check out home-assistant.io for a demo, installation instructions, tutorials and documentation.","访问 home-assistant.io 即可查看演示、安装说明、教程和文档。"],
+ ["The Free Software Media System","自由软件媒体系统"],
+ ["Setting up a development environment for calibre.","为 calibre 配置开发环境。"],
+ ["Getting started takes three steps: pick a chat app, choose an AI, and send a test message.","上手只需三步，选择聊天应用，选择 AI，然后发一条测试消息。"],
+ ["Leave asynchronous pipelines and fast streaming off when investigating visual problems or crashes.","排查画面异常或程序崩溃时，请保持异步管线和快速流式传输处于关闭状态。"],
+ ["It is recommended to download the app either from an app store or from a package manager because the app does not have an auto-update.","应用没有自动更新功能，建议从应用商店下载，或使用软件包管理器安装。"],
+ ["Luanti is a free open-source voxel game engine with easy modding and game creation.","Luanti 是一款免费开源的体素游戏引擎，方便你制作模组和开发游戏。"],
+ ["Want an example?","想看示例吗？"],
+ ["Have a look at the official MapLibre GL JS Documentation.","请查看 MapLibre GL JS 的官方文档。"],
+ ["Architecture: how a diagram goes from text to output","架构解析：如何从文本生成图表"],
+ ["Mixxx is Free DJ software that gives you everything you need to perform live DJ mixes.","Mixxx 是一款自由软件，提供 DJ 现场混音所需的各项功能。"],
+ ["4.x is the current release line, developed on main.","当前发布系列为 4.x，开发工作在 main 分支进行。"],
+ ["4.2.1 is the first 4.x release on PyPI; earlier 4.x version numbers were development versions only.","4.2.1 是首个在 PyPI 发布的 4.x 版本，此前的 4.x 版本号仅用于开发。"],
+ ["See license file in the same directory.","请参阅同一目录下的许可证文件。"],
+ ["Support for many video, audio, and image formats (based on FFmpeg)","支持多种视频、音频和图像格式，底层使用 FFmpeg"],
+ ["An open-source interactive data visualization software designed to visualize the entire known universe","一款开源的交互式数据可视化软件，用于展示整个已知宇宙"],
+ ["Bug reports, suggestions, and feedback are welcome; see CONTRIBUTING.md for details.","欢迎报告缺陷、提出建议和反馈意见，详情请参阅 CONTRIBUTING.md。"],
+ ["See a codebase as boxes you open in place, and see what changed.","把代码库看作一组可以就地展开的盒子，查看哪些内容发生了变化。"],
+ ["Upon execution, you will find a paper folder inside the project's node_modules folder.","执行后，项目的 node_modules 文件夹中会出现一个名为 paper 的文件夹。"],
+ ["Welcome to Path of Building 2, an offline build planner for Path of Exile 2!","欢迎使用 Path of Building 2！这是一款面向 Path of Exile 2 的离线角色构筑规划工具。"],
+ ["Pico CSS is no longer maintained","Pico CSS 已停止维护"],
+ ["The open-source control plane for coding agents.","面向编程智能体的开源控制平台。"],
+ ["A growing collection of useful helpers and fully functional, ready-made abstractions for @react-three/fiber.","这里收集了许多适用于 @react-three/fiber 的实用辅助工具和开箱即用的功能组件，内容还在不断增加。"],
+ ["Ask in the issue thread or on Discord in #devs-chat.","可以在相关 Issue 的讨论串中提问，也可以到 Discord 的 #devs-chat 频道交流。"],
+ ["Instead of strumming strings or whacking things with sticks - you write code - live.","演奏时，你无需拨弦或用鼓棒敲击，只需现场编写代码。"],
+ ["Bot Schedules & Triggers: run a bot every weekday at 9, or when a pull request opens, a check fails, or a webhook fires.","机器人定时任务与触发器：可以让机器人在每个工作日 9 点运行，也可以在有人发起合并请求、检查失败或触发 Webhook 时运行。"],
+ ["A set of 6952 free, MIT-licensed, high-quality SVG icons for your web projects.","这套图标包含 6952 个高质量 SVG 图标，免费提供，采用 MIT 许可证，可用于你的网页项目。"],
+ ["Export / Import a wide range of audio formats (extensible with FFmpeg)","支持导出和导入多种音频格式，还能通过 FFmpeg 扩展支持的格式"],
+ ["Run unmodified iOS natively on Android, inside an ordinary app.","在 Android 的普通应用中原生运行未经修改的 iOS。"],
+ ["A privacy-focused, local-first, open-source, and ready-to-use alternative for Notion & Miro.","一款可替代 Notion 和 Miro 的开源工具，注重隐私，优先在本地处理数据，开箱即用。"],
+ ["One hyper-fused platform for wildly creative minds.","在同一个平台里实现天马行空的创意。"],
+ ["Rust version: GPUI makes no guarantees about a minimum supported Rust version (MSRV) and tracks the latest stable release ( rustup update stable ).","Rust 版本要求：GPUI 跟随 Rust 的最新稳定版，不承诺兼容特定的最低 Rust 版本（MSRV）。可运行 rustup update stable 更新。"],
+ ["Zim - A Desktop Wiki Editor","Zim 是一款桌面 Wiki 编辑器"],
+ ["Zotero is a free, easy-to-use tool to help you collect, organize, cite, and share your research sources.","Zotero 是一款免费易用的工具，帮助你收集、整理、引用和分享研究资料。"]
+])reviewed.set(en,zh)
+function curatedTranslation(t,literals=[]){
+ if(locale!=='zh'||literals.includes(t))return
+ if(reviewed.has(t)){
+  const result=reviewed.get(t)
+  if(literals.every(token=>!t.includes(token)||result.includes(token)))return result
+ }
  const heading=/^What is ([\w.+#-]+(?: [\w.+#-]+){0,4})\?$/i.exec(t)
  if(heading&&/^[A-Z]/.test(heading[1]))return '什么是 '+heading[1]+'？'
 }

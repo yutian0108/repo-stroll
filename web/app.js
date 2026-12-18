@@ -518,7 +518,7 @@ function updateDescription(){
  const unavailable=needTranslation(detail)&&missingPacks(inputLanguage(raw)).length>0
  btn.disabled=summaryPending||unavailable
  btn.textContent=unavailable?ui('请在设置中下载语言包'):summaryPending?'翻译中…':showOriginal?'显示中文':zh?'查看原文':'已保留原文 · 重试翻译'
- btn.dataset.author=String(!showOriginal&&!!zh&&zh!==raw&&zh===authorSummary(raw))
+ btn.dataset.credit=showOriginal||summaryPending?'':descriptionCredit(detail,zh)
 }
 async function loadDescription(){
  if(summaryPending||showOriginal||!needTranslation(detail)||missingPacks(inputLanguage(descriptionText(detail))).length)return

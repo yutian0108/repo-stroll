@@ -240,7 +240,7 @@ nav{gap:clamp(18px,2vw,29px)}
 .avatar{background:color-mix(in srgb,var(--tone) 15%,var(--card));color:color-mix(in srgb,var(--tone) 84%,var(--text))}
 :root[data-theme=light] .avatar{color:color-mix(in srgb,var(--tone) 50%,#121426)}
 .avatar img.pending{opacity:0}
-#show-source[data-author=true]::before{content:"作者中文";font-size:11px;background:var(--soft);color:var(--copy);padding:1px 6px;border-radius:5px}
+#show-source[data-credit]:not([data-credit=""])::before{content:attr(data-credit);font-size:11px;background:var(--soft);color:var(--copy);padding:1px 6px;border-radius:5px}
 .stream-state{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px;font-weight:500;color:var(--muted)}
 .stream-state i{width:7px;height:7px;border-radius:50%;background:#50c9a4;box-shadow:0 0 0 4px #50c9a412}
 .stream-state[data-state=loading] i{background:var(--violet);box-shadow:0 0 0 4px var(--tint)}

@@ -6,6 +6,10 @@ protect 用占位符替换需保留的片段。recover 核对占位符并还原�
 import re
 
 HEADINGS={
+ 'evaluation':'评估','architecture':'架构','benchmarks':'基准测试','benchmark':'基准测试',
+ 'models':'模型','icons':'图标','guide':'指南','packages':'软件包','showcase':'作品展示',
+ 'live demos':'在线演示','hardware support':'硬件支持','cloud deploy':'云端部署','agents':'智能体',
+ 'cli configuration':'命令行配置','safety':'安全','opening an issue':'提交问题反馈',
  'getting started':'快速入门','get started':'开始使用','getting started guide':'入门指南',
  'quick start':'快速上手','quickstart':'快速上手','installation':'安装','install':'安装','usage':'使用方法',
  'basic usage':'基本用法','advanced usage':'进阶用法','examples':'示例','example':'示例',
@@ -68,7 +72,7 @@ TERMS={
  'memory safety':'内存安全','low memory usage':'内存占用低','nightly builds':'每日构建版',
  'root directory':'根目录','project root':'项目根目录','command palette':'命令面板',
  'prebuilt binaries':'预编译程序','official binaries':'官方预编译程序','latest release':'最新发行版',
- 'installation instructions':'安装说明','contribution guidelines':'贡献指南','configuration file':'配置文件',
+ 'installation instructions':'安装说明','contribution guidelines':'贡献指南',
  'sign up':'注册','signing up':'注册','sign in':'登录','signing in':'登录','log in':'登录',
  'offline-first':'离线优先','privacy-friendly':'注重隐私','privacy-focused':'注重隐私',
  'drag and drop':'拖放','drag-and-drop':'拖放','mouse wheel':'鼠标滚轮',
@@ -106,7 +110,32 @@ TERMS={
  'high-performance inference':'高性能推理','pretrained':'预训练的','cross platform':'跨平台',
  'source distribution':'源码发行包','documentation site':'文档网站','brand logos':'品牌标志',
  'contributor\'s license agreement':'贡献者许可协议','contributor license agreement':'贡献者许可协议',
- 'building the source code':'编译源代码','build the source code':'编译源代码'
+ 'building the source code':'编译源代码','build the source code':'编译源代码',
+ 'deprecated':'已弃用','deprecation notice':'弃用通知','production use':'生产环境使用',
+ 'production build':'生产构建','production builds':'生产构建','production server':'生产服务器',
+ 'in production':'在生产环境中','for production':'用于生产环境',
+ 'official client':'官方客户端','unofficial client':'非官方客户端','official website':'官方网站',
+ 'dark mode':'深色模式','light mode':'浅色模式','keyboard shortcut':'键盘快捷键',
+ 'terminal emulator':'终端模拟器','local music player':'本地音乐播放器',
+ 'image viewer':'图片查看器','animated sprites':'动画精灵',
+ 'plugin marketplace':'插件市场','multi-plugin':'多插件','plug-in':'插件','plugins':'插件',
+ 'quant trading':'量化交易','quantitative trading':'量化交易',
+ 'trading agents':'交易智能体','trading agent':'交易智能体','backtester':'回测工具',
+ 'coding agents':'编程智能体','coding agent':'编程智能体','agent harness':'智能体运行框架',
+ 'state-of-the-art':'前沿','state of the art':'前沿','training-free':'无需训练的',
+ 'natively supports':'原生支持','natively support':'原生支持','first-class support':'一流的支持',
+ 'container image':'容器镜像','container images':'容器镜像',
+ 'nightly build':'每日构建版','release build':'发布构建','release line':'发布系列',
+ 'automated builds':'自动构建','build instructions':'构建说明','build step':'构建步骤',
+ 'build and ship':'开发和发布','feature flags':'功能开关','issue thread':'问题讨论串',
+ 'bug tracker':'缺陷跟踪系统','opening an issue':'提交问题反馈','star the repo':'给仓库加星',
+ 'star this repo':'给这个仓库加星','star the repository':'给仓库加星','programming language':'编程语言',
+ 'no dependencies':'无依赖项','non-commercial use':'非商业用途','noncommercial use':'非商业用途',
+ 'commercial purposes':'商业目的','real-time':'实时',
+ 'ready-to-use':'开箱即用的','ready to use':'可直接使用',
+ 'one-click deployment':'一键部署','webhook':'Webhook','webhooks':'Webhook',
+ 'bot':'机器人','bots':'机器人','file manager':'文件管理器','crashes':'崩溃',
+ 'vanilla javascript':'原生 JavaScript','by default':'默认情况下','under the hood':'内部原理'
 }
 # Commands, identifiers, paths and version strings must remain usable after translation.
 _COMMAND=re.compile(
@@ -141,7 +170,17 @@ _MEASURE=re.compile(
 _PRODUCT=re.compile(
  r'(?<![\w-])(?:C\+\+(?:\d+)?|[CF]#|\.NET(?: Core)?(?: \d+(?:\.\d+)*)?|'
  r'(?i:spring[ -]?(?:boot(?:[ -]?cloud)?|cloud(?:[ -]?alibaba)?|security|mvc|framework|data(?: jpa)?)|mybatis(?:[ -]?plus)?|vue(?:\.js)?|element[ -]?plus|ant[ -]?design|react[ -]?native)(?:[ -]?v?\d+(?:\.[\dx]+)*)?|'
- r'GitHub (?:Pages|Actions|Desktop)|Visual Studio Code|Tailwind CSS|OBS Studio|Android Studio|'
+ r'GitHub (?:Pages|Actions|Desktop|Copilot)|Visual Studio Code|Tailwind CSS|OBS Studio|Android Studio|'
+ r'(?:Adobe[®™]? )?(?:Lightroom(?: Classic)?|Photoshop|Illustrator|After Effects|Premiere Pro|InDesign|Acrobat)[®™]?|'
+ r'Affinity (?:Photo|Designer|Publisher)|DaVinci Resolve|Final Cut Pro|Apple Silicon|Google (?:Drive|Cloud|Chrome|Photos)|'
+ r'Salt Player|Sonic Pi|MuseScore Studio|MapLibre GL JS|LÖVE|Path of (?:Building|Exile)(?: \d+)?|'
+ r'Grok Bot|Joplin|Krita|darktable|GIMP|Audacity|VLC|Anki|Obsidian|Miro|Slack|Discord|Telegram|WhatsApp|'
+ r'Claude Code|Claude|Cursor|Codex|Gemini|DeepSeek|Ollama|Hugging Face|Stable Diffusion|'
+ r'Cloudflare(?: Workers| Pages)?|Amazon Web Services|Firebase|Supabase|Netlify|Vercel|'
+ r'Lua|Golang|FastAPI|Django|Flask|Laravel|Svelte(?:Kit)?|Angular|Electron|Tauri|'
+ r'Docker (?:Compose|Desktop|Hub)|Homebrew|Chocolatey|PyPI|FFmpeg|WebGL|OpenGL|WebGPU|threejs|'
+ r'(?:Apache License(?:,? Version)?|(?:A?GPL|LGPL) version) \d+(?:\.\d+)*|'
+ r'(?:A?GPL|LGPL|BSD|MPL|Apache|CC-BY(?:-SA)?)-[\d.]+(?:-only|-or-later)?|'
  r'React Native|Visual Studio|Moonlight|Whisper|Bootstrap|Photoshop|Weblate|WebAssembly|Mastodon|'
  r'webpack|Vite|gradlew|GNU (?:Affero )?General Public License(?: v?\d+(?:\.\d+)*)?|'
  r'Apple (?:TV|Watch)|IntelliJ IDEA|Microsoft PowerToys|Nerd Fonts?|JetBrains|GoLand|KOReader|'
@@ -173,6 +212,11 @@ def protect(text,literals,*,originals=None,translate_terms=True):
         for m in pattern.finditer(text):
             value=m.group().rstrip('.,;:!?')
             if value:fixed.append((m.start(),m.start()+len(value),value))
+    # Gradle task names contain a colon, which a sentence model treats as punctuation.
+    for m in re.finditer(r'(?<![\w/])(?:\./)?gradlew(?:\.bat)? +[\w:-]+(?: +--[\w-]+)*',text,re.ASCII):
+        fixed.append((m.start(),m.end(),m[0]))
+    for m in re.finditer(r'(?<![\w/@])@[\w-]+(?![\w/-])',text,re.ASCII):
+        fixed.append((m.start(),m.end(),m[0]))
     for literal in sorted(set(literals),key=len,reverse=True):
         if not literal:continue
         left = r'(?<!\w)' if re.match(r'\w', literal[0], re.ASCII) else ''
@@ -182,6 +226,10 @@ def protect(text,literals,*,originals=None,translate_terms=True):
     for item in sorted(fixed,key=lambda span:span[0]-span[1]):
         add(*item)
     if translate_terms:
+        for m in re.finditer(r'\bself-hosted(?= by using a Docker image\b)',text,re.I):
+            add(m.start(),m.end(),'自行部署')
+        for m in re.finditer(r'(?<=\bDocker )images?\b|(?<=\bOCI )images?\b',text,re.I):
+            add(m.start(),m.end(),'镜像')
         for m in re.finditer(r'\bAI agents?\b',text):
             add(m.start(),m.end(),TERMS[m[0].lower()])
         for m in re.finditer(r'(?<=\bagent with )memory\b|(?<=\bassistant with )memory\b',text,re.I):
@@ -191,6 +239,10 @@ def protect(text,literals,*,originals=None,translate_terms=True):
                 add(m.start(),m.end(),'参数')
     for pattern in (_LITERAL,_EMOJI):
         for m in pattern.finditer(text):
+            # Emphasis in warnings is prose. Explicit inline code and
+            # repository names have already been protected in fixed.
+            if pattern is _LITERAL and m[0] in {'NOT','NO','NEVER','ONLY','DO','USE','IS','DOES','MUST','SHOULD','REQUIRED','WITHOUT','CANNOT','CAN','AND','OR','THE','THIS','FOR'}:
+                continue
             value=m.group().rstrip('.,;:') if pattern is not _EMOJI else m.group()
             add(m.start(),m.start()+len(value),value)
     if translate_terms:
@@ -237,7 +289,7 @@ def recover(result,values):
 
 def split_text(text,limit=360):
     # Prefer sentence, clause and word boundaries, in that order. Never discard the tail.
-    for part in re.split(r'(?<=[.!?])\s+(?=[A-Z])|\s+\|\s+',text.strip()):
+    for part in re.split(r'(?<=[.!?])\s+(?=[A-Z]|\{\d+\})|\s+\|\s+',text.strip()):
         while len(part)>limit:
             choices=[]
             for pattern in (r'[,;:]\s+',r'\s+'):

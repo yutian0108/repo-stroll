@@ -97,7 +97,7 @@ def _render(text,literals):
         return '这个库使用 '+re.split(' with ',text,flags=re.I)[-1].rstrip('.').replace(' and ',' 和 ')+' 开发。'
     exact=HEADINGS.get(text.rstrip('.:!').casefold())
     if exact:return exact+('。' if text.endswith('.') else '')
-    if not literals and text.rstrip('.!?:').casefold() in SHORT:
+    if not any(v in text for v in literals) and text.rstrip('.!?:').casefold() in SHORT:
         return phrase(text,{})
     originals={}
     masked,values=protect(text,literals,originals=originals)

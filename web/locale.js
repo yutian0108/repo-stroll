@@ -69,6 +69,8 @@ function activateLanguage(code){
 function inputLanguage(text){
  if(/[\u3041-\u3096\u30a1-\u30fa]/.test(text))return 'ja'
  if(hasHan(text))return 'zh'
+ // Locale codes, paths and GitHub handles are not Spanish grammar.
+ text=text.replace(/https?:\/\/\S+|\x60[^\x60]+\x60|\b(?:en|es|de|se)[_-][a-z]{2}\b|@[\w.-]+/gi,' ')
  if(/[¿¡ñ]|(?:ción|ciones)\b/i.test(text)||((text.match(/\b(?:para|del|los|las|una|con|este|esta|como|el|que|por|en|la|de|es|un|se|y)\b/gi)||[]).length>=2)||
     /^(?:instalación|inicio rápido|uso|licencia|características|ejemplos|documentación|requisitos|descripción)$/i.test(text.trim()))return 'es'
  return 'en'

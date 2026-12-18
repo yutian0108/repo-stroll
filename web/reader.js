@@ -220,7 +220,7 @@ function showReadme(blocks,missing=false){
 async function translateRow(i,el){
  if(!el?.isConnected||!studyBlocks[i])return
  const row=studyBlocks[i],t=row.text,gen=previewGen
- let zh=row.zh||curatedTranslation(t)||suppliedIntro(detail,t)
+ let zh=row.zh||curatedTranslation(t,row.literals)||suppliedIntro(detail,t)
  if(!zh&&t.length<24&&(/^([\w.-]+)$/.test(t)&&t.toLowerCase()===detail.id.split('/')[1].toLowerCase()))zh=t
  const literals=readmeLiterals(t,row.literals,detail)
  const requested=!zh
@@ -280,7 +280,7 @@ function drawText(reuse=false){
   if(!r.english)return read+'<div>'+e(r.text)+'</div></div>'
   // Write known translations into the first layout, including return trips.
   const src=inputLanguage(r.text)
-  const hit=(!canRead(r.text,r.literals)&&r.text)||curatedTranslation(r.text)||suppliedIntro(detail,r.text)||
+  const hit=(!canRead(r.text,r.literals)&&r.text)||curatedTranslation(r.text,r.literals)||suppliedIntro(detail,r.text)||
    (transCache.size&&transCache.get(translationKey(r.text,readmeLiterals(r.text,r.literals,detail))))
   if(hit)r.zh=hit
   const chinese=hit?'<div class="zh-line" lang="'+languageTag(locale)+'"'+(hit===r.text&&readingMode==='both'?' hidden':'')+'>'+e(hit)+'</div>':

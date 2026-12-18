@@ -11,6 +11,7 @@ from pathlib import Path
 import requests
 import network
 from technical import protect, split_text, _MARK, _SLOT
+from translation_quality import multilingual_safe
 from translate import guard, render, runtime
 
 # Pinned releases from github.com/argosopentech/argospm-index.
@@ -222,36 +223,52 @@ GLOSSARY = {
 TECH_TERMS = re.compile('|'.join(sorted(GLOSSARY,key=len,reverse=True)))
 
 
-def convert(text, literals, engine_pair, source):
+def convert(text, literals, engine_pair, source, target=None, replacements=None):
     # Chinese translations of glossary terms must never enter another language.
+    target = target or ('es' if source=='en' else 'en')
     terms = TECH_TERMS.findall(text) if source=='zh' else []
     masked, values = protect(text, [*literals,*terms], translate_terms=False)
     if source=='zh':
         values = {k:GLOSSARY[v][0] if v in GLOSSARY and v not in literals else v for k,v in values.items()}
+    if replacements:
+        values = {k:replacements.get(v,v) for k,v in values.items()}
     script = {'zh':r'[一-鿿]', 'ja':r'[一-鿿ぁ-ヿ]', 'es':r'[a-záéíóúñü]', 'en':r'[a-z]'}[source]
     def prose(s):
         return re.search(script, s, re.I)
     def segment(s):
         if not prose(s):
             return s
-        if len(_MARK.findall(s)) >= 3 and '=' in s and '+' in s:
-            return ' '.join(segment(v) for v in _MARK.split(s) if v.strip())
-        translated = _SLOT.sub(lambda m:'{'+m[1]+'}', infer(s, engine_pair))
-        if not translated or sorted(_MARK.findall(translated)) != sorted(_MARK.findall(s)):
-            if not _MARK.search(s):
-                return s
-            translated = ' '.join(segment(v) for v in _MARK.split(s) if v.strip())
-        return translated
-    if not prose(masked) and not terms:
+        stack = len(_MARK.findall(s)) >= 3 and '=' in s and '+' in s
+        if not stack:
+            translated = _SLOT.sub(lambda m:'{'+m[1]+'}', infer(s, engine_pair))
+            if translated.strip() and multilingual_safe(s,translated,source,target):
+                return translated
+        if not _MARK.search(s):
+            return None
+        # If a slot disappeared, retry only the surrounding prose. Never
+        # continue a pivot with a partially translated warning.
+        fragments = [segment(v) for v in _MARK.split(s) if v.strip()]
+        if None in fragments:
+            return None
+        retry = ' '.join(fragments)
+        return retry if multilingual_safe(s,retry,source,target) else None
+    if not prose(masked) and not terms and not replacements:
         return text
     parts = [segment(s) for s in split_text(masked, limit=165)]
+    if None in parts:
+        return text
     out = ' '.join(parts)
     if sorted(_MARK.findall(out)) != sorted(values):
         return text
-    out = _MARK.sub(lambda m: ' '+values[m[0]]+' ',out)
+    # Tidy spacing on the masked string. A final whitespace pass over
+    # restored code would alter quoted arguments, indentation and paths.
+    out = _MARK.sub(lambda m:' '+m[0]+' ',out)
     out = re.sub(r' +([.,。！？、，])', r'\1', ' '.join(out.split()))
     if source == 'zh':
         out = out.replace('。', '.').replace('，', ',')
+    if target == 'ja':
+        out = re.sub(r'(?<=[ぁ-鿿])\. ', '。', out)
+    out = _MARK.sub(lambda m: values[m[0]], out)
     if sorted(re.findall(r'\d+',text)) != sorted(re.findall(r'\d+',out)):
         return text
     return out or text
@@ -276,13 +293,10 @@ def translate(root, text, literals, source, target):
         else:
             with guard:
                 protected = [*literals,*pivot_terms] if pair.startswith('en_') else literals
-                translated = convert(result, protected, model(root, pair), pair.split('_')[0])
-        if pair.startswith('en_'):
-            for term in sorted(pivot_terms, key=len, reverse=True):
-                translated = translated.replace(term, pivot_terms[term])
-            if target == 'ja':
-                translated = re.sub(r'(?<=[ぁ-鿿])\. ', '。', translated)
-        if translated == result and not pivot_terms:
+                src, dest = pair.split('_')
+                translated = convert(result, protected, model(root, pair), src, dest,
+                                     pivot_terms if src=='en' else None)
+        if translated == result:
             return text
         result = translated
     return result

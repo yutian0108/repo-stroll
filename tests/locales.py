@@ -58,6 +58,20 @@ def check():
         page.goto(BASE)
         page.wait_for_selector('article.card')
         switch('zh')
+        assert page.evaluate('''() => {
+            const raw='A simple tool for your photos | 在本机整理你的照片和视频'
+            return descriptionCredit({raw}, authorSummary(raw))==='作者中文'
+                && descriptionCredit({raw:'Opening an Issue'}, '提交问题反馈')==='本机翻译'
+                && descriptionCredit({raw:'Start with defaults.'}, '先使用默认设置。')==='本机翻译'
+                && descriptionCredit({raw:'Sonic Pi is a new kind of musical instrument.'}, 'Sonic Pi 是一种新型乐器。')==='本机翻译'
+                && descriptionCredit({raw:'Free, open source and community-driven'}, '免费、开源，由社区推动发展')==='校对译文'
+                && !authorSummary('在本机整理你的照片和视频 | Commercial use is strictly prohibited.')
+                && !hasEnglishProse('基于 Docker Compose + Redis + PostgreSQL 的部署工具')
+                && !keepsDetails('Use Adobe Lightroom and Docker.', '使用 Adobe 灯光室和 Docker。')
+                && !keepsDetails('Try Vue and compare Vue.', '试试 Vue 并进行比较。')
+                && inputLanguage('Use en-US and es-ES locales.')==='en'
+                && !curatedTranslation('Features',['Features'])
+        }''')
         for name, raw in CASES:
             repo = dict(id=name,raw=raw,desc='诉讼 = 春靴',translation='弹簧启动云',translationRevision='checked-v5')
             assert page.evaluate('r=>summary(r)===r.raw && !needTranslation(r) && !linesFrom([["p",r.raw]]).some(row=>row.english)',repo)
@@ -74,6 +88,8 @@ def check():
             print('Checking',code,flush=True)
             page.wait_for_function('t=>document.querySelector("#project-text").textContent===t',arg=TARGETS[code])
             page.wait_for_function('t=>document.querySelector("#preview").textContent.includes(t)',arg=TARGETS[code])
+            if code == 'zh':
+                assert page.locator('#show-source').get_attribute('data-credit') == '本机翻译'
             if code != 'en':
                 page.locator('#show-source').click()
                 assert page.inner_text('#project-text') == SAMPLE

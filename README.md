@@ -6,7 +6,15 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
-## v1.4.0 · 切换界面和阅读语言
+## v1.4.1 · 核对简介和 README 译文
+
+简介旁会标明「作者中文」「中文导读」「校对译文」或「本机翻译」。需要核对时点击「查看原文」。中文简介里的框架名和工具名会尽量保持原样。
+
+- 改进项目状态、部署、版本要求和授权限制的译法。例如 `deprecated` 表示「已弃用」，`Docker image` 在部署说明里表示「Docker 镜像」。
+- 核对平台、否定词、版本范围和复制方向。日语与西班牙语等经英语中转时，每一步都会检查受保护的名称和数字，并检查常见的否定和限定条件。未通过检查的译文会重试或保留原文。
+- 旧版机译缓存会自动失效。检查无法保证语义完全正确，涉及授权、兼容性或安装操作时请核对项目原文。
+
+## 切换界面和阅读语言
 
 点右上角的齿轮，在 **界面与翻译 · Language** 中选简体中文、English、日本語 或 Español。设置会保存在本机，项目简介和 README 使用同一种目标语言。点击「查看原文」可核对简介，README 支持双语、原文和译文。生词本使用的词典仍提供英汉释义。
 
