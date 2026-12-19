@@ -104,7 +104,23 @@ async function dictionary(k){
   return Object.hasOwn(dict,k)?dict[k]:null
  }catch{dictCache.delete(initial);return null}
 }
-async function lookupTerm(value){
+// A glossary match belongs to this sentence. Never cache a sense by word
+// alone: for example, a game port and a network port are different things.
+const contextClues=domainRules.map(([clue,words])=>[new RegExp('(?<!\\w)(?:'+clue+')(?!\\w)','gi'),words])
+function contextualMeaning(term,sentence,offset=-1){
+ if(!term||!sentence)return ''
+ const start=offset<0?sentence.toLowerCase().indexOf(term):offset
+ let best='',distance=Infinity
+ for(const [clue,words] of contextClues){
+  if(!Object.hasOwn(words,term))continue
+  for(const m of sentence.matchAll(clue)){
+   const gap=Math.max(0,start-m.index-m[0].length,m.index-start-term.length)
+   if(gap<distance){distance=gap;best=words[term]}
+  }
+ }
+ return best
+}
+async function lookupTerm(value,sentence='',offset=-1){
  const k=normalized(value).replace(/'s$/,'')
  const stems=[...new Set([k.replace(/ies$/,'y'),k.replace(/s$/,''),k.replace(/(?:ed|ing)$/,''),k.replace(/(?:ed|ing)$/,'e')])].filter(s=>s!==k&&s.length>=3)
  if(/^[a-z]/.test(k)&&k.length<=120)await loadEntries([k,...stems])
@@ -115,7 +131,8 @@ async function lookupTerm(value){
   }
  }
  const lemma=base?await dictionary(base):null
- const domain=Object.hasOwn(tech,k)?tech[k]:Object.hasOwn(tech,base)?tech[base]:''
+ const domain=contextualMeaning(k,sentence,offset)||contextualMeaning(base,sentence,offset)||
+  (Object.hasOwn(tech,k)?tech[k]:Object.hasOwn(tech,base)?tech[base]:Object.hasOwn(domainTerms,k)?domainTerms[k]:'')
  const nameHint=detail&&[detail.id.split('/')[1],detail.title].filter(Boolean).some(v=>normalized(v)===k)
  let meaning=domain||lemma?.[1]||row?.[1]||(nameHint?'项目名称 · '+detail.desc:'')
  const ipa=row?.[0]||lemma?.[0]||''
@@ -133,6 +150,8 @@ function sentenceParts(t,literals=[]){
  for(const literal of literals){
   if(literal&&/[.?!]/.test(literal))shadow=shadow.replaceAll(literal,()=>literal.replace(/[.?!]/g,'x'))
  }
+ // Avoid false boundaries before product names after inline abbreviations.
+ shadow=shadow.replace(/\b(?:e\.g|i\.e|incl|vs|approx|fig|eq|ref|mr|dr)\.(?=\s+\S)/gi,s=>s.replaceAll('.','x'))
  shadow=shadow.replace(/(^|[\s(])\.(?=[\w./\\])/g,'$1x')
  const parts=Array.from(segments.segment(shadow),p=>original.slice(p.index,p.index+p.segment.length).trim()).filter(Boolean)
  if(alert)parts[0]=(alert+(parts[0]||'')).trim()
@@ -148,7 +167,10 @@ function linesFrom(blocks){
   // A dot can begin a filename, path or product such as .NET. Only
   // remove markup-added spaces in front of standalone punctuation.
   const t=txt.replace(/\s+([,.:;!?])(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim()
-  if(!t||/[•·|]/.test(t)&&(t.split(/[•·|]/).length>=4)||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
+  if(!t||/^(https?:\/\/\S+|---|\.{3})$/i.test(t))continue
+  // Keep feature lists with restrictions, even when they look like a menu.
+  const labels=t.split(/\s+[•·|]\s+/)
+  if(labels.length>=4&&labels.every(s=>/^(?:home|docs?|documentation|guide|installation|getting started|demo|examples|features|support|community|github|license|changelog|faq|contributing|download|issues|blog|website|about|contact|discord)$/i.test(s)))continue
   const literals=inline.filter(s=>s.length<=200).slice(0,48)
   const hasEnglish=studyLine(t,literals)
   if(!hasEnglish||tag==='h')out.push({text:t,tag,english:hasEnglish,literals})
@@ -382,7 +404,14 @@ async function openLookup(term,el,rect=el.getBoundingClientRect()){
  card.id='lookup';card.dataset.top=String($('.panelbody').scrollTop);card.setAttribute('aria-label','查词')
  card.innerHTML='<div class="row"><b>'+e(term)+'</b></div><span>正在查词…</span>'
  panel.append(card);positionLookup(card,rect)
- const data=await lookupTerm(term)
+ let offset=-1
+ if(el.classList.contains('lookup-term')){
+  const prefix=document.createRange()
+  prefix.selectNodeContents(el.closest('.en-text'))
+  prefix.setEndBefore(el)
+  offset=prefix.toString().length
+ }
+ const data=await lookupTerm(term,source.text,offset)
  if(rev!==lookToken||!card.isConnected)return
  looked={...data,source:detail.id,sentence:source.text,zh:source.zh||curatedTranslation(source.text)||'',time:Date.now(),known:false,index:i}
  card.innerHTML='<div class="row meaning-title"><b>'+e(term)+'</b>'+icon('say-word','Volume2','听发音','',16)+icon('dismiss-lookup','X','关闭词义','',16)+'</div>'+

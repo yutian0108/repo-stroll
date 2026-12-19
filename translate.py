@@ -79,9 +79,17 @@ def _render(text,literals):
     if re.search(r'\{\s*\d+\s*\}',text):return text
     # Translate navigation labels separately and retain the separators.
     pieces=re.split(r'(\s+[·•|]\s+)',text)
-    if len(pieces)>=5 and all(len(p)<46 for p in pieces[::2]):
-        return ''.join(p if i%2 or p in literals else HEADINGS.get(p.lower(),SHORT.get(p.lower(),p))
-                       for i,p in enumerate(pieces))
+    if (len(pieces)>=5 and all(len(p)<80 for p in pieces[::2])
+            and not any(re.search(r'\s[·•|]\s',v) for v in literals)):
+        # A row of feature claims may include privacy limits or numbers.
+        # Render longer phrases independently, leaving bare link names intact.
+        def label(p):
+            if p in literals:return p
+            exact=HEADINGS.get(p.lower()) or SHORT.get(p.lower())
+            if exact:return exact
+            if len(p.split())>=3:return _render(p,tuple(v for v in literals if v in p))
+            return p
+        return ''.join(p if i%2 else label(p) for i,p in enumerate(pieces))
     # Decorative prefixes are outside the sentence. Unknown emoji sent to
     # the model can become spurious words at the beginning of a description.
     leading=_EMOJI.match(text)
@@ -102,6 +110,11 @@ def _render(text,literals):
     originals={}
     masked,values=protect(text,literals,originals=originals)
     if not re.search('[a-zA-Z]',masked):
+        # A complete command and platform name can occupy all the slots.
+        suggested=phrase(masked,values)
+        if suggested:
+            verified=checked(masked,suggested,values)
+            if verified is not None:return verified
         return _MARK.sub(lambda m:values[m[0]],masked)
     parts=[]
     for clause in split_text(masked):

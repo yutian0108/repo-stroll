@@ -108,7 +108,7 @@ def _conditions_match(source, candidate, values):
                 return False
     return True
 _REPEATS = re.compile(r'([\u3400-\u9fff]{4,18})\1{2,}')
-_ARTIFACT = re.compile(r'原始内容存档|原文存档|维基百科，自由的百科全书|[�▁]|\(\s*[A-Z]\s*\)')
+_ARTIFACT = re.compile(r'原始内容存档|原文存档|⁇|中文\s*[（(]简体[)）]|英语\s*[（(]美国[)）]|维基百科，自由的百科全书|[�▁]|\(\s*[A-Z]\s*\)')
 
 
 def _tokens(text):
@@ -139,11 +139,15 @@ def checked(source, candidate, values):
     # The actual restored text may contain negation in a reviewed phrase.
     result = recover(normalized, values)
     polarity=re.sub(r'\b(?:no|not) (?:less|more) than\b','',original,flags=re.I)
+    polarity=re.sub(r"\b(?:no-frills|no problem|never been easier|never more than an email away)\b",'',polarity,flags=re.I)
     if result is None or (_NEGATIVE.search(polarity) and not _ZH_NEGATIVE.search(result)):
         return None
     if _RESTRICT.search(original) and not re.search(_ONLY['zh'],result):
         return None
-    if _PROHIBIT.search(original) and not _NOT_ALLOWED.search(result):
+    # Conditional absence and uncertainty are not prohibitions. Keep the
+    # polarity check above, and continue checking any later prohibition.
+    directives=re.sub(r'\b(?:if (?:you|we|they) do not have|may not always be)\b','',polarity,flags=re.I)
+    if _PROHIBIT.search(directives) and not _NOT_ALLOWED.search(result):
         return None
     if (not re.search(_WARNINGS['en'],original,re.I) and _INVERTED.search(plain)
             and re.search(r'\b(?:supports?|allows?|compatible|available|enabled)\b',original,re.I)):

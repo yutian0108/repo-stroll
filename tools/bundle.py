@@ -1,7 +1,11 @@
 """Build single-request JS/CSS for the existing embedded reader."""
 from pathlib import Path
-import json,re
+import json,re,sys
 web=Path(__file__).resolve().parent.parent/'web'
+sys.path.insert(0,str(web.parent))
+from domain_terms import RULES, TERMINOLOGY
+
+
 def guide_index():
  # Index existing previews locally. The picker never needs to download a
  # README to decide whether to show a candidate.
@@ -16,6 +20,9 @@ def guide_index():
 def join(file,parts,sep):
  data=sep.join((web/part).read_text(encoding='utf-8-sig').strip() for part in parts)
  if file.endswith('.js'):
+  # The word popover and the local engine share the same contextual cues.
+  glossary=json.dumps([TERMINOLOGY,RULES],ensure_ascii=False,separators=(',',':'))
+  data='const [domainTerms,domainRules]='+glossary+';\n'+data
   strings={}
   for row in Path(__file__).with_name('ui.tsv').read_text(encoding='utf8').splitlines():
    zh,en,ja,es=row.split('\t')

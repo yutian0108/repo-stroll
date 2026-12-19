@@ -8,7 +8,7 @@ const mixedRuns=/[^\u3400-\u9fff，。！？；：、（）【】「」《》｜
 const technicalNames=/\b(?:(?:spring[ -]?(?:boot(?:[ -]?cloud)?|cloud(?:[ -]?alibaba)?|security|mvc|framework|data(?: jpa)?)|mybatis(?:[ -]?plus)?|vue(?:\.js)?|element[ -]?plus|ant[ -]?design|react[ -]?native)(?:[ -]?v?\d+(?:\.[\dx]+)*)?|[a-z_][\w.-]*(?=\s*=(?![=>]))|(?=[a-z0-9_.-]*[a-z])(?=[a-z0-9_.-]*\d)[a-z0-9]+(?:[_.-][a-z0-9]+)*|[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)\b/gi
 // Protect frequently mistranslated multiword names. The backend also masks
 // them on translation. This guard applies to imported and cached text too.
-const productNames=/\b(?:(?:Adobe[®™]? )?(?:Lightroom(?: Classic)?|Photoshop|Illustrator|After Effects|Premiere Pro|InDesign|Acrobat)|Affinity (?:Photo|Designer|Publisher)|DaVinci Resolve|Final Cut Pro|Apple Silicon|Google (?:Drive|Cloud|Chrome|Photos)|Salt Player|Sonic Pi|MuseScore Studio|MapLibre GL JS|Visual Studio Code|Android Studio|IntelliJ IDEA|GitHub (?:Copilot|Actions|Pages|Desktop)|Docker (?:Compose|Desktop|Hub)|Stable Diffusion|Hugging Face|Claude Code|Tailwind CSS|OBS Studio|OpenGL|WebGL|PyTorch|Kubernetes|PostgreSQL|MySQL|Redis|TypeScript|JavaScript|Python|Docker|Windows|macOS|Linux|Android|iOS)\b/g
+const productNames=/\b(?:Fira Code|JetBrains Mono|Source Code Pro|Organic Maps|Home Assistant|Open Food Facts|Read the Docs|Standard Notes|Khan Academy|Baby Buddy|PDF Arranger|Raspberry Pi|OpenStreetMap|MapLibre GL JS|LM Studio|Font Bakery|OpenType|TrueType|NumPy|Lua|Maven|Qt|PyPI|FreeBSD|(?:Adobe[®™]? )?(?:Lightroom(?: Classic)?|Photoshop|Illustrator|After Effects|Premiere Pro|InDesign|Acrobat)|Affinity (?:Photo|Designer|Publisher)|DaVinci Resolve|Final Cut Pro|Apple Silicon|Google (?:Drive|Cloud|Chrome|Photos)|Salt Player|Sonic Pi|MuseScore Studio|MapLibre GL JS|Visual Studio Code|Android Studio|IntelliJ IDEA|GitHub (?:Copilot|Actions|Pages|Desktop)|Docker (?:Compose|Desktop|Hub)|Stable Diffusion|Hugging Face|Claude Code|Tailwind CSS|OBS Studio|OpenGL|WebGL|PyTorch|Kubernetes|PostgreSQL|MySQL|Redis|TypeScript|JavaScript|Python|Docker|Windows|macOS|Linux|Android|iOS)\b/g
 const numberTokens=/\d+(?:[.,]\d+)*/g
 const measurements=/(?:>=|<=|==|!=|[<>≥≤^~$€£])\s*v?\d+(?:\.\d+)*|v?\d+(?:\.\d+)*\+|\d+(?:[.,]\d+)*\s*(?:[KMGT]i?B(?:\/s)?|[KMGT]?Hz|fps|dpi|px|ms|µs|ns|%)(?!\w)/gi
 const settingsTokens=/(?:--[\w-]+(?:=[^\s,;，。]+)?|\b[A-Za-z_]\w*=(?![=>])[^\s,;，。]+|(?:\.{1,2}\/|~\/)[\w./+-]+|\.env(?:\.[\w-]+)*|@[\w.-]+\/[\w.-]+(?:@[\w.^~+-]+)?)/g
@@ -21,7 +21,15 @@ function keepsDetails(source,zh,literals=[]){
  for(const value of new Set(required)){
   if(!value||!source.includes(value))continue
   if(!zh.includes(value))return false
-  if(source.indexOf(value)!==source.lastIndexOf(value)&&source.split(value).length!==zh.split(value).length)return false
+  // A branch called "release" can also occur inside "released". Only
+  // compare whole occurrences when the original has a standalone token.
+  if(/^[A-Za-z_]\w*$/.test(value)){
+   const word=new RegExp('\\b'+value+'\\b','g')
+   const count=source.match(word)?.length||0
+   // RST reference markers can attach to the preceding link in translation.
+   const compared=/\s_{1,2}(?!\w)/.test(source)?zh.replace(/_{1,2}(?!\w)/g,' '):zh
+   if(count&&count!==(compared.match(word)?.length||0))return false
+  }else if(source.indexOf(value)!==source.lastIndexOf(value)&&source.split(value).length!==zh.split(value).length)return false
  }
  return true
 }
@@ -139,10 +147,14 @@ function suppliedIntro(repo,raw){
  return intro?.raw===raw&&!extraRestrictions(raw,intro.zh)?intro.zh:''
 }
 const descriptionText=r=>r.raw||r.desc||''
-const translationRevision=()=>'checked-v8:'+locale
+const translationRevision=()=>'checked-v9:'+locale
 // A useful Chinese summary can still omit constraints from the English half.
 // If so, translate that half too. Keeping both is safer than hiding a warning.
 function extraRestrictions(en,zh){
+ // Negative idioms express convenience, not a feature restriction. Remove
+ // just the idiom so a following "not for commercial use" is still checked.
+ en=en.replace(/\b(?:no[- ]frills|(?:has |have |'s |’s )?never been easier|so you don['’]t have to|no problem|no doubt)\b/gi,' ')
+ if(/需自备(?:游戏)?(?:文件|资源)/.test(zh))en=en.replace(/\bno game assets included\b/gi,' ')
  const tests=[
   [/\b(?:not|never|cannot|without|no|don['’]t|doesn['’]t|can['’]t|mustn['’]t|forbidden|prohibited)\b/i,/不|无|未|禁止|请勿|没有|并非|免(?!费)|不得/],
   [/\b(?:deprecated|discontinued|unmaintained|no longer maintained)\b/i,/弃用|停止|不再|停更|停用|无人维护/],
@@ -156,7 +168,7 @@ function extraRestrictions(en,zh){
  ]
  if(tests.some(([original,match])=>original.test(en)&&!match.test(zh)))return true
  return [...settingValues(en),...(en.match(/\b(?:Windows|macOS|Linux|Android|iOS)\b/gi)||[])]
-  .some(value=>!zh.toLowerCase().includes(value.toLowerCase()))
+  .some(value=>!zh.toLowerCase().includes(value.toLowerCase())&&!(value==='macOS'&&/\bMac\b/.test(zh)))
 }
 function authorSummary(raw){
  if(!hasHan(raw))return ''
@@ -181,6 +193,12 @@ function authorSummary(raw){
 function localizedDescription(r){
  const raw=descriptionText(r)
  if(!raw)return ''
+ // A matching editor-written Chinese introduction is also valid for
+ // non-English originals, even when no input pack is installed.
+ if(locale==='zh'&&!hasHan(raw)){
+  const local=suppliedIntro(r,raw)
+  if(local)return local
+ }
  if(locale!=='zh'||['es','ja'].includes(inputLanguage(raw))){
   if(!canRead(raw))return raw
   if(r.translationRevision===translationRevision()&&r.translation&&keepsDetails(raw,r.translation,readmeLiterals(raw,[],r)))return r.translation
@@ -193,7 +211,7 @@ function localizedDescription(r){
  if(author)return author
  if(!hasHan(raw)&&r.desc&&r.desc!==raw&&hasHan(r.desc)&&!hasEnglishProse(r.desc)&&
     !r.translation&&keepsDetails(raw,r.desc)&&!extraRestrictions(raw,r.desc))return r.desc
- const reviewed=curatedTranslation(raw)||suppliedIntro(r,raw)
+ const reviewed=curatedTranslation(raw)||(hasHan(raw)&&suppliedIntro(r,raw))
  if(reviewed)return reviewed
  if(r.translationRevision===translationRevision()&&r.translation&&r.translation!==raw&&hasHan(r.translation)&&!extraRestrictions(raw,r.translation)&&
     keepsDetails(raw,r.translation,readmeLiterals(raw,[],r)))return r.translation

@@ -16,7 +16,7 @@ from network import session
 
 BASE = Path(__file__).resolve().parent
 SEED = BASE / 'seed'
-UA = {'User-Agent':'GuangGuangGitHub/1.4.1 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
+UA = {'User-Agent':'GuangGuangGitHub/1.4.2 (+local project reader)', 'Accept-Language':'en-US,en;q=0.8'}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9-]{0,60}/[\w.-]{1,125}',re.ASCII)
 LANGS = {'Python':'python','JavaScript':'javascript','TypeScript':'typescript','Go':'go','Rust':'rust','Java':'java','C++':'c++','C':'c','C#':'c%23','Swift':'swift','Kotlin':'kotlin','Dart':'dart','Vue':'vue','HTML':'html','Ruby':'ruby','PHP':'php','Lua':'lua','Shell':'shell','Jupyter Notebook':'jupyter-notebook'}
 PERIOD = ('daily','weekly','monthly')
@@ -174,7 +174,7 @@ def preview(data,repo=None):
         for el in doc.select('h1,h2,h3,h4,p,li'):
             if el.find_parent('li') or el.find_parent('table'): continue
             text=cleaned(el.get_text(' ',strip=True))
-            if not text or len(text)<2 or text.count('|')>=4 or (el.name=='p' and len(text)<20 and el.select_one('a')): continue
+            if not text or len(text)<2 or (text.count('|')>=4 and len(el.select('a'))>=4 and not el.find('code')) or (el.name=='p' and len(text)<20 and el.select_one('a')): continue
             if re.fullmatch(r'[\s\-|·•:]+',text): continue
             row=['h' if el.name.startswith('h') else el.name,text]
             inline=[cleaned(code.get_text(strip=True)) for code in el.select('code')]

@@ -56,7 +56,7 @@ def markdown_preview(payload,repo=None):
         if el.name=='li':
             for nested in el.select('ul,ol'):nested.decompose()
         line=cleaned(el.get_text(' ',strip=True))
-        if len(line)<2 or line.count('|')>=4 or re.fullmatch(r'[\W_]+',line):continue
+        if len(line)<2 or re.fullmatch(r'[\W_]+',line):continue
         if el.name=='p' and el.find('a') and (len(line)<20 or len(el.find_all('a'))>=4 and len(line)<160):continue
         row=['h' if el.name.startswith('h') else el.name,line]
         literal=[c.get_text(strip=True) for c in el.find_all('code')]

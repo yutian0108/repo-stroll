@@ -5,6 +5,8 @@ protect 用占位符替换需保留的片段。recover 核对占位符并还原�
 """
 import re
 
+from domain_terms import BRANDS, NOTATION, TERMINOLOGY, contextual_spans
+
 HEADINGS={
  'evaluation':'评估','architecture':'架构','benchmarks':'基准测试','benchmark':'基准测试',
  'models':'模型','icons':'图标','guide':'指南','packages':'软件包','showcase':'作品展示',
@@ -139,8 +141,8 @@ TERMS={
 }
 # Commands, identifiers, paths and version strings must remain usable after translation.
 _COMMAND=re.compile(
- r'(?<![\w/])(?:npm (?:install|ci|start|test|run|i)|pnpm (?:install|dev|build|add|run)|yarn (?:install|start|build|dev|add|run)|(?:python3? -m )?pip3? install|git (?:clone|pull|checkout|switch)|cargo (?:build|run|install)|docker compose up)'
- r'(?![\w-])(?: +(?!(?:and|or|to|for|with|from|on|in|after|before|at|then|as|using|command|first|if|is|will|you)\b)[-@.\w~/][\w/@=+.:~\[\]-]*)*'
+ r'(?<![\w/])(?:git push|git fetch|git status|git add|git tag|git commit|brew install|brew upgrade|winget install|pkg install|npm (?:install|ci|start|test|run|i)|pnpm (?:install|dev|build|add|run)|yarn (?:install|start|build|dev|add|run)|(?:python3? -m )?pip3? install|git (?:clone|pull|checkout|switch)|cargo (?:build|run|install)|docker compose up)'
+ r'(?![\w-])(?: +(?!(?:and|or|to|for|with|from|on|in|into|after|before|at|then|as|using|command|first|if|is|will|you|inside|within|followed|once|when|until|without|while)\b)[-@.\w~/][\w/@=+.:~\[\]-]*)*'
 )
 # Keep compact, mixed letter/number names intact, including versions and
 # product families such as tool2api, Qwen2.5 and GPT-4o. Never infer a name.
@@ -188,19 +190,28 @@ _PRODUCT=re.compile(
  r'GitHub|GitLab|Docker|Kubernetes|Python|TypeScript|JavaScript|Rust|Swift|Zig|Ruby|Java|'
  r'Go(?! (?:to|back|ahead|through|into|here)\b)|React|Vue|Flutter|Redis|PostgreSQL|MySQL|'
  r'SQLite|Notion|Figma|Blender|Inkscape|Godot|Markdown|Bash|Git|npm|pnpm|pip|'
- r'Kotlin|Unity|Kindle|Backstage|JetBrains Rider|Rider|PDFs|SDKs|APIs|'
- r'[A-Z][a-zA-Z]*-[A-Z][\w-]*)(?![\w-])',re.ASCII)
+ r'Kotlin|Unity|Kindle|IDEs|Backstage|JetBrains Rider|Rider|PDFs|SDKs|APIs|'
+ r'[A-Z][a-zA-Z]*-[A-Z][\w-]*)(?!\w|-(?!only\b))',re.ASCII)
 _LITERAL=re.compile(
  r'https?://[^\s<>()]*[a-zA-Z0-9/]|'
  r'(?<!\w)'+_IDENTIFIER+r'(?![\w/-])|'
  r'(?<!\w)(?:--[\w-]+(?:=[\w.-]+)?|@[\w.-]+/[\w.-]+|[\w.-]+/[\w./-]+|[.\w-]+\.(?:json|md|yml|yaml|ts|js|py|toml|css|txt|exe|svg|html)|v?\d+(?:\.\d+)+(?:-[\w.]+)?\+?|[A-Z][A-Z_]{2,}|[a-zA-Z_]\w*\(\)|[a-z]+[A-Z]\w+|[A-Z][a-z]+[A-Z][a-zA-Z]+|[a-zA-Z]\w*_\w+|C\+\+|C#)(?!\w)'
  r'|(?<!\w)(?:(?i:[a-z]+api|openai|chatgpt|github|gitlab|ffmpeg|next\.js|node\.js)|[A-Z][A-Z0-9_]+)(?!\w)', re.ASCII
 )
+TERMS.update(TERMINOLOGY)
 _TERM=re.compile(r'\b(?:'+'|'.join(map(re.escape,sorted(TERMS,key=len,reverse=True)))+r')\b',re.I)
 _SLOT=re.compile(r'\{\s*(\d{1,3})\s*\}')
 _MARK=re.compile(r'(\{\d+\})')
 
-def protect(text,literals,*,originals=None,translate_terms=True):
+# A month name normally becomes a new digit in Chinese. Keep the whole
+# month/year as one verified value and spell out the month so the reader
+# can still compare all numeric tokens, including versions in the same line.
+_MONTHS = dict(zip('January February March April May June July August September October November December'.split(),
+                   '一 二 三 四 五 六 七 八 九 十 十一 十二'.split()))
+_MONTH_YEAR = re.compile(r'\b('+'|'.join(_MONTHS)+r') ((?:19|20)\d{2})\b(?![./-]\d)')
+
+
+def protect(text,literals,*,originals=None,translate_terms=True,localized_spans=()):
     spans=[]
     def add(start,end,value):
         if any(a<end and start<b for a,b,_ in spans):return
@@ -208,13 +219,30 @@ def protect(text,literals,*,originals=None,translate_terms=True):
     # Resolve enclosing spans first, e.g. a URL containing a version, an
     # inline command containing an assignment or a path ending with a slash.
     fixed=[]
-    for pattern in (_CODE,_COMMAND,_PRODUCT,_MEASURE):
+    for pattern in (_CODE,_COMMAND,BRANDS,NOTATION,_PRODUCT,_MEASURE):
         for m in pattern.finditer(text):
-            value=m.group().rstrip('.,;:!?')
+            value=m.group() if pattern is NOTATION else m.group().rstrip('.,;:!?')
+            if translate_terms and pattern is _PRODUCT and value.lower() in TERMS:continue
             if value:fixed.append((m.start(),m.start()+len(value),value))
+    if translate_terms:
+        for m in _MONTH_YEAR.finditer(text):
+            if re.search(r'\d(?:st|nd|rd|th)?\s+$',text[:m.start()]) or any(v in m[0] for v in literals):
+                continue
+            fixed.append((m.start(),m.end(),m[2]+' 年'+_MONTHS[m[1]]+'月'))
+    # A quoted alternative spelling is the subject of the sentence.
+    for m in re.finditer(r'\b(?:misspelled|misspelt|also spelled|formerly known as) [“"]([^"”\n]{1,90})[”"]',text,re.I):
+        fixed.append((m.start(1),m.end(1),m[1]))
+    # Preserve package manager spelling only in a dependency context.
+    if re.search(r'\b(?:dependencies|dependency management|composer\.json|npm|yarn\.lock|php)\b', text, re.I):
+        for m in re.finditer(r'\b(?:composer|yarn)\b',text,re.I):
+            fixed.append((m.start(),m.end(),m[0]))
     # Gradle task names contain a colon, which a sentence model treats as punctuation.
     for m in re.finditer(r'(?<![\w/])(?:\./)?gradlew(?:\.bat)? +[\w:-]+(?: +--[\w-]+)*',text,re.ASCII):
         fixed.append((m.start(),m.end(),m[0]))
+    # Preserve package and project slugs, including all lowercase names.
+    for m in re.finditer(r'(?<![\w-])[a-z][a-z0-9]*(?:-[a-z0-9]+){2,}(?![\w-])',text):
+        if m[0] not in TERMS and m[0] not in ('out-of-the-box','state-of-the-art','end-to-end','one-of-a-kind','command-line-tool','easy-to-install','up-to-date','easy-to-use','ready-to-use','ready-to-run','out-of-date','free-to-use','one-to-one','many-to-many','step-by-step','day-to-day','all-in-one','peer-to-peer','drag-and-drop','on-the-fly','on-premise-only','choose-your-own-adventure','work-for-hire'):
+            fixed.append((m.start(),m.end(),m[0]))
     for m in re.finditer(r'(?<![\w/@])@[\w-]+(?![\w/-])',text,re.ASCII):
         fixed.append((m.start(),m.end(),m[0]))
     for literal in sorted(set(literals),key=len,reverse=True):
@@ -223,6 +251,9 @@ def protect(text,literals,*,originals=None,translate_terms=True):
         right = r'(?!\w)' if re.match(r'\w', literal[-1], re.ASCII) else ''
         for m in re.finditer(left+re.escape(literal)+right,text,re.ASCII):
             fixed.append((m.start(),m.end(),literal))
+    for m in re.finditer(r'(?<![\w-])(?:[a-zA-Z]+\d+[a-zA-Z]*|[a-zA-Z]+)-only\b',text,re.ASCII):
+        if re.fullmatch(r'(?:Linux|Windows|macOS|iOS|Android|x64|CPU|GPU)-only',m[0],re.I):
+            fixed.append((m.start(),m.end()-5,m[0][:-5]))
     for item in sorted(fixed,key=lambda span:span[0]-span[1]):
         add(*item)
     if translate_terms:
@@ -245,9 +276,16 @@ def protect(text,literals,*,originals=None,translate_terms=True):
                 continue
             value=m.group().rstrip('.,;:') if pattern is not _EMOJI else m.group()
             add(m.start(),m.start()+len(value),value)
+    # Optional localized glossary entries come after literal/code spans.
+    for span in localized_spans:
+        add(*span)
     if translate_terms:
+        # Explicit compounds outrank single contextual words. For example
+        # "commit access" is a permission, not a command to make a commit.
         for m in _TERM.finditer(text):
             add(m.start(),m.end(),TERMS[m.group().lower()])
+        for span in contextual_spans(text):
+            add(*span)
     values={}
     pos=0
     pieces=[]

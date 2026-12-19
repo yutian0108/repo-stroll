@@ -58,6 +58,27 @@ def check():
         page.goto(BASE)
         page.wait_for_selector('article.card')
         switch('zh')
+        assert page.evaluate('''async () => {
+            const sentence='This game port uses TCP port 8080.'
+            const lookup=async i=>(await lookupTerm('port',sentence,i)).meaning
+            const features='Free and open source since 2017 · No account · No tracking · Works offline'
+            return (await lookup(sentence.indexOf('port')))==='移植版'
+                && (await lookup(sentence.lastIndexOf('port')))==='端口'
+                && (await lookupTerm('library','Visit a public library.')).meaning==='图书馆'
+                && (await lookupTerm('library','A Python library.')).meaning==='程序库'
+                && (await lookupTerm('ligatures','A font with ligatures.')).meaning==='连字'
+                && keepsDetails('The release branch is released.','release 分支已发布。',['release'])
+                && keepsDetails('See Installing Beancount __ for details.','详见 Installing Beancount__。',['Installing Beancount','Beancount'])
+                && !keepsDetails('Use release, then release.','使用 release。',['release'])
+                && !keepsDetails('Use release.','使用 released。',['release'])
+                && !keepsDetails('Built in April 2023','2024 年四月构建')
+                && linesFrom([['p',features]])[0]?.text===features
+                && linesFrom([['p','Home | Docs | Demo | Support']]).length===0
+                && sentenceParts('Install tools, e.g. Python and Docker. Next step.').length===2
+                && readmeLiterals('Use River Paint for drawing.',[],{id:'art/riverpaint'}).includes('River Paint')
+                && !extraRestrictions('A no-frills editor','简洁的编辑器')
+                && extraRestrictions('A no-frills editor, not for commercial use','简洁的编辑器')
+        }''')
         assert page.evaluate('''() => {
             const raw='A simple tool for your photos | 在本机整理你的照片和视频'
             return descriptionCredit({raw}, authorSummary(raw))==='作者中文'

@@ -11,6 +11,7 @@ from pathlib import Path
 import requests
 import network
 from technical import protect, split_text, _MARK, _SLOT
+from domain_terms import localized_terms
 from translation_quality import multilingual_safe
 from translate import guard, render, runtime
 
@@ -227,7 +228,8 @@ def convert(text, literals, engine_pair, source, target=None, replacements=None)
     # Chinese translations of glossary terms must never enter another language.
     target = target or ('es' if source=='en' else 'en')
     terms = TECH_TERMS.findall(text) if source=='zh' else []
-    masked, values = protect(text, [*literals,*terms], translate_terms=False)
+    spans = localized_terms(text, target) if source=='en' else ()
+    masked, values = protect(text, [*literals,*terms], translate_terms=False, localized_spans=spans)
     if source=='zh':
         values = {k:GLOSSARY[v][0] if v in GLOSSARY and v not in literals else v for k,v in values.items()}
     if replacements:
@@ -239,6 +241,19 @@ def convert(text, literals, engine_pair, source, target=None, replacements=None)
         if not prose(s):
             return s
         stack = len(_MARK.findall(s)) >= 3 and '=' in s and '+' in s
+        # Slot-only modifiers need a different word order in these languages.
+        # Leave explicit inline code untouched even when it spells a term.
+        if source=='en' and target in ('es','ja'):
+            match=re.fullmatch(r'(?i)use (\{\d+\}) (\{\d+\}) with (\{\d+\})\.',s)
+            if match and values[match[2]] in ('合字','ligaduras'):
+                name,term,tool=match.groups()
+                if target=='ja':return f'{tool} で {name} の{term}を使用します。'
+                return f'Usa las {term} de {name} con {tool}.'
+            match=re.fullmatch(r'(?i)this game (\{\d+\}) uses (\{\d+\}) (\{\d+\}) (\{\d+\})\.',s)
+            if match and values[match[1]] in ('移植版','versión adaptada') and values[match[3]] in ('ポート','puerto'):
+                game,protocol,port,num=match.groups()
+                if target=='ja':return f'このゲームの{game}は {protocol} {port} {num} を使用します。'
+                return f'Esta {game} del juego usa el {port} {protocol} {num}.'
         if not stack:
             translated = _SLOT.sub(lambda m:'{'+m[1]+'}', infer(s, engine_pair))
             if translated.strip() and multilingual_safe(s,translated,source,target):
@@ -253,7 +268,7 @@ def convert(text, literals, engine_pair, source, target=None, replacements=None)
         retry = ' '.join(fragments)
         return retry if multilingual_safe(s,retry,source,target) else None
     if not prose(masked) and not terms and not replacements:
-        return text
+        return _MARK.sub(lambda m: values[m[0]], masked)
     parts = [segment(s) for s in split_text(masked, limit=165)]
     if None in parts:
         return text

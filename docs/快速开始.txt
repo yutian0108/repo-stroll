@@ -1,4 +1,4 @@
-逛逛 GitHub  ｜  Repo Stroll v1.4.1
+逛逛 GitHub  ｜  Repo Stroll v1.4.2
 Windows x64 便携版
 
 完整解压后双击「逛逛GitHub.exe」，请保留同目录的 _internal 文件夹。
@@ -6,6 +6,7 @@ Windows x64 便携版
 
 核对翻译
   项目简介会标明作者中文、中文导读、校对译文或本机翻译，点击「查看原文」即可对照。
+  在英文原文中点击单词，可以按上下文查中文释义。例如游戏的 port 指移植版，TCP port 指端口。
   README 会检查版本范围、常见限制和技术名称。遇到无法核对的句子会保留原文。
 
 语言 / Language

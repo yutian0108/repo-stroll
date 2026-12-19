@@ -24,7 +24,7 @@ Object.assign(tech,{
  'monospace':'等宽的。等宽字体中的拉丁字符通常占用相同宽度。','monospace font':'等宽字体','ligature':'连字，将相邻字符组合成一个字形。','ligatures':'连字，例如把 -> 显示成一个箭头形的字形。','glyph':'字形','glyphs':'字形','fine-grained':'细粒度的，可以精细控制的','font weight':'字重，字体笔画的粗细','terminal':'终端，在这里指使用命令行的窗口。',
  'key strength':'主要优势；核心长处','lies in':'在于。后面通常接名词或动名词，说明优势或原因所在。','lie in':'在于','take advantage of':'利用；充分发挥','ownership':'所有权；自主掌控权','infrastructure':'基础设施；支撑工作所需的工具和系统','in complete control of':'完全掌控……','in control of':'掌控……','open standards':'开放标准','real-time collaboration':'实时协作','top-tier':'一流的；顶级的','feel at home':'感到自在；对某套工具觉得熟悉、用得顺手。','expressed as':'表示为；以……形式呈现','scale':'规模；缩放。作动词时也可指扩大规模。','ship':'发布、交付产品或功能','shipping':'发布、交付产品或功能','wireframes':'原型线框图，用来描述界面结构与布局。','user experience':'用户体验','set of':'一组；一套','a set of':'一套；一组','feature-packed':'功能丰富的','feature-complete':'功能完备的','focus on':'专注于，后面可以接名词或动名词。','reinvent the wheel':'重复造轮子，比喻从头重做本来就有成熟方案的事。','no strings attached':'不附带任何条件','spaced repetition':'间隔重复，逐渐拉长复习间隔的记忆方法。','designed for':'为……设计；面向……','designed to':'旨在……；设计用途是……','in order to':'为了……','as well as':'以及；也','in addition to':'除……之外还','for example':'例如','built with':'用……构建；基于……开发','compatible with':'与……兼容','works with':'能与……配合使用；支持……','allows you to':'让你可以……','on top of':'在……基础上','with a focus on':'侧重于……','with one click':'只需单击一次；一键','from scratch':'从零开始','end-to-end':'端到端的','end-to-end encrypted':'经过端到端加密的','get started':'开始使用；入门','a number of':'许多；若干','get creative':'发挥创意','contributor':'为项目提供代码、文档等的人','source':'来源；在 source code 中指源代码。','digital painting':'数字绘画','grid':'网格；栅格','stroke':'描边；笔画','path':'路径；矢量图中的线条轨迹','sprite':'精灵图；二维游戏中的图形对象','responsive':'响应式的；能随屏幕大小调整布局的','open':'开放的；打开','data visualization':'数据可视化','motion tracking':'运动跟踪','3d pipeline':'三维制作流程','rigging':'绑定，为模型设置便于控制动作的骨骼等结构。','icon library':'图标库','infinite canvas':'无限画布','local network':'局域网'
 })
-const chunks=Object.keys(tech).filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length)
+const chunks=[...new Set([...Object.keys(tech),...Object.keys(domainTerms)])].filter(k=>k.includes(' ')).sort((a,b)=>b.length-a.length)
 function phrasesIn(t){
  const lower=normalized(t)
  return chunks.filter(s=>{
@@ -205,6 +205,50 @@ for(const [en,zh] of [
  ["Zim - A Desktop Wiki Editor","Zim 是一款桌面 Wiki 编辑器"],
  ["Zotero is a free, easy-to-use tool to help you collect, organize, cite, and share your research sources.","Zotero 是一款免费易用的工具，帮助你收集、整理、引用和分享研究资料。"]
 ])reviewed.set(en,zh)
+// Short passages checked against public project documentation.
+for(const [en,zh] of [
+ ["Advanced Calibration Tools Comprehensive suite: temperature towers, flow rate, retraction & more for optimal performance.","高级校准工具包括温度塔、挤出流量和回抽等测试，可用来优化打印效果。"],
+ ["Sandwich Mode and Polyholes Support Use varied infill patterns and accurate hole shapes for improved clarity.","支持三明治模式和多边形孔补偿，可选用不同的填充图案并精确控制孔形，让细节更清晰。"],
+ ["Pixelorama - pixelate your dreams!","Pixelorama，让梦想变成像素画！"],
+ ["It can be used to create game sprites, animations, pixel-art...","你可以用它制作游戏精灵、动画和像素画等。"],
+ ["A two-dimensional drawing api meant for modern browsers.","面向现代浏览器的二维绘图 API。"],
+ ["It is renderer agnostic enabling the same api to render in multiple contexts: webgl, canvas2d, and svg.","它不绑定特定的渲染器，同一套 API 可以在 webgl、canvas2d 和 svg 等不同环境中绘图。"],
+ ["Clean up \"oops\" commits before submitting;","提交前，请整理好那些临时修正错误的“oops”提交记录。"],
+ ["Weighing just about 40 kB of gzipped JS plus 2.4 kB of gzipped CSS code, it has all the mapping features most developers ever need.","经过 gzip 压缩，JS 代码只有约 40 kB，CSS 代码约 2.4 kB，却已具备大多数开发者需要的地图功能。"],
+ ["Skyfield is a pure-Python astronomy package that is compatible with both Python 2 and 3 and makes it easy to generate high precision research-grade positions for planets and Earth satellites.","Skyfield 是一个兼容 Python 2 和 3 的纯 Python 天文计算包，可方便地计算行星和地球卫星的位置，精度可用于科研。"],
+ ["Some fine-tuning is done for punctuation and frequent letter pairs.","还对标点和常见字母组合做了细微调整。"],
+ ["Iosevka [ˌjɔˈseβ.kʰa] is an open-source, sans-serif + slab-serif, monospace + quasi‑proportional typeface family, designed for writing code, using in terminals, and preparing technical documents.","Iosevka [ˌjɔˈseβ.kʰa] 是一个开源字体家族，提供无衬线和粗衬线、等宽和近似比例字宽等版本，适合编程、终端显示和技术文档排版。"],
+ ["Discover more font features & design on its web page.","在官网上可以进一步了解字体特性和设计细节。"],
+ ["It talks MQTT (v3.1.1 or v5) to your own broker or a cloud one over TLS ( AWS IoT Core and Azure IoT Hub ), or runs entirely standalone with no server at all — your choice.","你可以选择使用 MQTT（v3.1.1 或 v5）连接自己的消息代理服务器，或通过 TLS 连接云端服务（AWS IoT Core 和 Azure IoT Hub），也可以完全独立运行，无需服务器。"],
+ ["Looking for the Open Food Facts API docs?","想找 Open Food Facts 的 API 文档吗？"],
+ ["This is the repository for the official Home Assistant frontend.","这是 Home Assistant 的官方前端仓库 frontend。"],
+ ["A buddy for babies!","宝宝的好帮手！"],
+ ["Helps caregivers track sleep, feedings, diaper changes, tummy time and more to learn about and predict baby's needs without ( as much ) guess work.","帮助照护者记录睡眠、喂养、换尿布和趴卧练习等情况，更好地了解和预判宝宝的需求，减少猜测。"],
+ ["This repo contains values for color, spacing, and typography primitives for use with Primer, GitHub's design system.","这个仓库为 GitHub 的设计系统 Primer 提供颜色、间距和排版等基础设计变量（primitives）的取值。"],
+ ["This is the official DTCG repository for the design tokens specification ( W3C community group page ).","这是设计变量规范的 DTCG 官方仓库，另附 W3C 社区小组（community group）页面。"],
+ ["Fast, cross-platform Node.js access to ExifTool.","在 Node.js 中快速调用 ExifTool，支持多种操作系统。"],
+ ["The new mono-repo version of scratch-gui is published to the NPM registry as @scratch/scratch-gui.","scratch-gui 的新版采用单一代码仓库管理，以 @scratch/scratch-gui 的名称发布到 NPM 软件包注册表。"],
+ ["This repository maintains the WAI-ARIA Authoring Practices Guide (APG).","这个仓库用于维护《WAI-ARIA 开发实践指南》（APG）。"],
+ ["It's actively supported by Deque Systems, a major accessibility vendor.","该项目得到无障碍技术服务商 Deque Systems 的积极支持。"],
+ ["If you're interested in becoming a maintainer please let us know here.","如果你有兴趣成为维护者，请在这里告诉我们。"],
+ ["You can also customize the token refresh buffer (default is 1200 seconds (20 minutes) before expiration):","你也可以自定义令牌刷新提前量，默认在过期前 1200 秒（20 分钟）刷新。"],
+ ["This repository implements a new simple format for storing tensors safely (as opposed to pickle) and that is still fast (zero-copy).","这个仓库实现了一种简洁的新格式，用于安全地存储张量。与 pickle 不同，这种格式采用零拷贝方式，速度也很快。"],
+ ["Open source RTS game built on top of the Recoil RTS Engine","一款基于 Recoil RTS 引擎开发的开源即时战略游戏"],
+ ["Element (formerly known as Vector and Riot) is a Matrix web & desktop client built using the Matrix JS SDK.","Element（曾用名 Vector 和 Riot）是一款基于 Matrix JS SDK 开发的 Matrix 网页和桌面客户端。"],
+ ["Deploy Mattermost on-premises, or try it for free in the cloud.","可以在自己的服务器上部署 Mattermost，也可以免费试用云端版本。"],
+ ["Remotion is a suite of libraries building a fundament for creating videos programmatically using React.","Remotion 提供一组程序库，让你能使用 React 编写代码来生成视频。"],
+ ["Be aware of that Remotion has a special license and requires obtaining a company license in some cases.","请留意，Remotion 使用特殊许可证，某些情况下需要另行取得企业许可证。"],
+ ["Read the LICENSE page for more information.","详情请阅读 LICENSE 页面。"],
+ ["FFmpeg is a collection of libraries and tools to process multimedia content such as audio, video, subtitles and related metadata.","FFmpeg 包含一组用于处理音频、视频、字幕及相关元数据等多媒体内容的程序库和工具。"],
+ ["wger (ˈvɛɡɐ) is a free workout and fitness manager.","wger（ˈvɛɡɐ）是一款免费的训练与健身管理工具。"],
+ ["PDF Arranger is a fork of Konstantinos Poulios’s PDF-Shuffler (see Savannah or Sourceforge ).","PDF Arranger 从 Konstantinos Poulios 开发的 PDF-Shuffler 派生而来，详情见 Savannah 或 Sourceforge。"],
+ ["It’s a humble attempt to make the project a bit more active.","我们希望借此让项目重新活跃起来。"],
+ ["Use your custom AI model to power AI Translation, AI Dictionary, AI Summarization, and AI Encyclopedia","使用你自定义的 AI 模型为 AI 翻译、AI 词典、AI 摘要和 AI 百科提供支持。"],
+ ["The music inside the <div> is alphaTex, alphaTab's plain-text notation format.","<div> 中的乐谱使用 alphaTex 编写，这是 alphaTab 的纯文本记谱格式。"],
+ ["Edit it live in the Playground, or continue with the web tutorial to add playback and a player UI.","你可以在 Playground 中实时编辑，也可以继续阅读网页教程，添加播放功能和播放器界面。"],
+ ["SuperCollider is a platform for audio synthesis and algorithmic composition, used by musicians, artists, and researchers working with sound.","SuperCollider 是一个音频合成与算法作曲平台，供从事声音创作和研究的音乐人、艺术家和研究人员使用。"],
+ ["It's built around extensibility and supports plugins for widgets, decoders, tag readers, DSPs, and integrations, and includes FooScript for advanced display formatting, queries, autoplaylists, and widget behaviour.","它注重扩展性，支持界面组件、解码器、标签读取、数字信号处理（DSP）和外部集成等插件，还提供 FooScript，用于高级显示格式设置、查询、自动播放列表和组件行为控制。"]
+])reviewed.set(en,zh)
 function curatedTranslation(t,literals=[]){
  if(locale!=='zh'||literals.includes(t))return
  if(reviewed.has(t)){
@@ -217,6 +261,24 @@ function curatedTranslation(t,literals=[]){
 function readmeLiterals(text,inline,repo){
  const terms=(inline||[]).slice()
  const slug=repo.id?.split('/')[1]||''
+ // Repositories often omit the spaces in a brand (e.g. FiraCode or
+ // OrganicMaps). Only accept a full token sequence matching the slug.
+ const compact=slug.toLowerCase().replace(/[-_.]/g,'')
+ if(compact.length>=5&&/[A-Z]/.test(text)){
+  for(const m of text.matchAll(/\b[A-Z][A-Za-z0-9]+(?:[ -][A-Z][A-Za-z0-9]+){1,4}\b/g)){
+   const words=m[0].split(/[ -]/)
+   for(let start=0;start<words.length-1;start++){
+    let joined=words[start].toLowerCase()
+    for(let end=start+1;end<words.length&&joined.length<compact.length;end++){
+     joined+=words[end].toLowerCase()
+     if(joined===compact){
+      const offset=words.slice(0,start).reduce((n,w)=>n+w.length+1,0)
+      terms.push(m[0].slice(offset,offset+joined.length+end-start))
+     }
+    }
+   }
+  }
+ }
  for(const v of new Set([repo.title,slug,slug.replaceAll('-',' ')])){
   if(!v||v.length<2||v.length>200||!/[a-zA-Z]/.test(v))continue
   const haystack=text.toLowerCase(),name=v.toLowerCase()
@@ -226,7 +288,7 @@ function readmeLiterals(text,inline,repo){
    const rest=text.slice(i+v.length)
    if(/[A-Z\d]/.test(original)||v.includes('-')||text===original||
       /^\s*=(?![=>])/.test(rest)||/^(?:\s+(?:is|was|provides|offers|lets|supports|helps|can|includes)\b|[一-鿿])/i.test(rest)||
-      (original.length>=4&&!/^(?:this|that|from|with|your|will|when|more|have|read|help|some|into|uses?|using|build|install|open|start|data|code|project|about|file|example|test|learn|make|run|work|search|view|create|download|support|source|tools?|editors?|design|images?|photos?|files?|music|video|games?|drawing|server|client|library|windows|language|application|browser|markdown|mobile|desktop|docs|readme)$/i.test(original)))terms.push(original)
+      (original.length>=4&&!/^(?:this|that|from|with|your|will|when|more|have|read|help|some|into|uses?|using|build|install|open|start|data|code|project|about|file|example|test|learn|make|run|work|search|view|create|download|support|source|tools?|editors?|design|images?|photos?|files?|fonts?|plugins?|music|video|games?|drawing|server|client|library|windows|language|application|browser|markdown|mobile|desktop|docs|readme)$/i.test(original)))terms.push(original)
   }
  }
  return [...new Set(terms)].filter(s=>s&&s.length<=200).slice(0,48)

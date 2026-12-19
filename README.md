@@ -6,6 +6,14 @@
 
 A Windows app for exploring public GitHub projects and learning English from their READMEs. Preview screenshots, try web demos and find desktop builds for your platform. Browse without signing in, reveal translations sentence by sentence, and review vocabulary in context.
 
+## v1.4.2 · 在上下文里读懂术语
+
+同一个词在不同项目中常有不同的意思。阅读英文 README 时，点击单词即可查看英汉释义。遇到 “This game port uses TCP port 8080.” 这样的句子，前一个 `port` 指游戏移植版，后一个指网络端口。
+
+- 改进字体排印、摄影、记账、天文、地图、游戏等领域的中文译法。例如字体中的 `ligatures` 指连字，`double-entry bookkeeping` 指复式记账。
+- 改进命令与后续说明的分界，保留用分隔号排在一行的离线能力、账号要求等信息。
+- [查看跨领域翻译测试和仍需核对的情况](docs/translation-checks.md)。旧版机译缓存将自动失效，收藏和生词本会保留。
+
 ## v1.4.1 · 核对简介和 README 译文
 
 简介旁会标明「作者中文」「中文导读」「校对译文」或「本机翻译」。需要核对时点击「查看原文」。中文简介里的框架名和工具名会尽量保持原样。
